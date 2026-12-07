@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champions League & Europa League 2026-27 · Στατιστικά</title>
+<meta name="description" content="Στατιστικά Champions League και Europa League: ομάδες, over/under, BTTS, κόρνερ, κάρτες, διαιτητές. Ενημέρωση κάθε μέρα.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+/* Ίδιο στυλ με το TOTAL FOOTBALL BetStats: σκούρο θέμα από προεπιλογή, mint accent, IBM Plex. */
+:root{
+  --bg:#04060c; --surface:#0b0f1c; --surface-2:#111627cc; --surface-3:#171d33; --border:#232a48;
+  --text:#f4f7ff; --text-dim:#9aa3c7; --text-faint:#5f6890;
+  --accent:#12e6ad; --accent-strong:#6bffda; --accent-soft:#12e6ad1e;
+  --gold:#ffc861; --gold-soft:#ffc8611c; --rose:#ff6f95; --rose-soft:#ff6f951c;
+  --glow-accent:0 0 16px -3px rgba(18,230,173,.6);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 36px -16px rgba(0,0,0,.7);
+  --radius-lg:16px; --radius-md:12px; --radius-sm:9px; --radius-pill:999px;
+  --pill-k:rgba(255,255,255,.7); --pill-v:#fff;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4eedf;--surface:#fffaf0;--surface-2:#eee6d6;--surface-3:#e6dcc8;
+  --border:#cfc2a9;--text:#282923;--text-dim:#505249;--text-faint:#68685c;
+  --shadow:0 1px 2px rgba(74,57,29,.08),0 14px 36px -16px rgba(74,57,29,.22);
+  --pill-k:var(--text-dim); --pill-v:var(--text);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 18px 64px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.mono,.num{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+button,select,input{font-family:inherit;color:inherit}
+.wrap{max-width:900px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;justify-content:space-between;padding:26px 0 18px;border-bottom:1px solid var(--border)}
+.title-block h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-.01em}
+.accent{background:linear-gradient(100deg,var(--accent),var(--accent-strong));-webkit-background-clip:text;background-clip:text;color:transparent}
+.title-block p{margin:5px 0 0;color:var(--text-dim);font-size:13.5px;max-width:60ch}
+.header-right{display:flex;align-items:center;gap:12px}
+.themeToggle{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-pill);padding:7px 12px;color:var(--text-dim);font-size:10.5px;letter-spacing:.04em;font-weight:600;cursor:pointer;white-space:nowrap;min-height:34px}
+.themeToggle:hover{border-color:var(--accent);color:var(--accent)}
+.themeToggle svg{width:16px;height:16px;flex:none}
+.themeToggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* toolbar */
+.toolbar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.toolbar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg,.comps{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-pill);overflow:hidden}
+.seg button,.comps button,nav.tabs a{background:transparent;border:0;color:var(--text-dim);font-size:12.5px;padding:7px 13px;cursor:pointer;font-weight:600;font-family:"IBM Plex Mono",monospace;text-decoration:none;white-space:nowrap;min-height:34px;display:inline-flex;align-items:center}
+nav.tabs a{flex:none}
+.seg button[aria-pressed=true],.comps button[aria-pressed=true],nav.tabs a[aria-current]{background:var(--accent);color:#04231d;box-shadow:var(--glow-accent)}
+.seg button:focus-visible,.comps button:focus-visible,nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.qbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;letter-spacing:.03em;border:1px solid rgba(140,158,180,.4);color:rgba(190,203,219,.95);background:linear-gradient(rgba(140,158,180,.14),rgba(140,158,180,0)),var(--surface-2);cursor:pointer;min-height:30px;text-transform:uppercase}
+:root[data-theme="light"] .qbtn{color:var(--text)}
+.qbtn:hover{border-color:rgba(18,230,173,.6);color:var(--accent-strong)}
+.qbtn[aria-pressed=true]{border-color:var(--accent);color:#04231d;background:var(--accent);box-shadow:var(--glow-accent)}
+.qbtn[hidden]{display:none}
+.count{font-size:13px;color:var(--text-dim)}
+
+/* κάρτες τιμών (ίδιες με τα FAIR / EDGE / AVERAGE pills) */
+.kpis{display:flex;flex-wrap:wrap;gap:8px}
+.pill{--tint:18,230,173;border-radius:var(--radius-md);padding:7px 12px;min-width:84px;text-align:center;background:linear-gradient(rgba(var(--tint),.16),rgba(var(--tint),0)),var(--surface-2);border:1px solid rgba(var(--tint),.35)}
+.pill .k{font-size:9px;letter-spacing:.05em;color:var(--pill-k);text-transform:uppercase;white-space:nowrap}
+.pill .v{font-size:14px;font-weight:700;font-family:"IBM Plex Mono",monospace;margin-top:1px;color:var(--pill-v)}
+.pill.neg{--tint:255,111,149}.pill.avg{--tint:124,156,255}.pill.gold{--tint:255,200,97}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1 id="title">CHAMPIONS LEAGUE <span class="accent">Stats</span></h1>
+      <p id="upd">Φόρτωση δεδομένων…</p>
+    </div>
+    <div class="header-right">
+      <button type="button" class="themeToggle" id="themeToggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span id="themeLabel">LIGHT MODE</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="comps" id="comps" role="group" aria-label="Διοργάνωση"><button type="button" data-c="ucl" aria-pressed="true">CHAMPIONS LEAGUE</button><button type="button" data-c="uel" aria-pressed="false">EUROPA LEAGUE</button></div>
+      <div class="comps" id="seasons" role="group" aria-label="Σεζόν"></div>
+      <button type="button" class="qbtn" id="qBtn" aria-pressed="false" hidden>Χωρίς προκριματικά</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Ενότητες">
+      <a href="#upcoming">ΕΚΤΙΜΗΣΕΙΣ</a><a href="#teams">ΟΜΑΔΕΣ</a><a href="#markets">OVER/UNDER · BTTS</a>
+      <a href="#referees">ΔΙΑΙΤΗΤΕΣ</a><a href="#players">ΠΑΙΚΤΕΣ</a><a href="#standings">ΒΑΘΜΟΛΟΓΙΑ</a><a href="#matches">ΑΠΟΤΕΛΕΣΜΑΤΑ</a>
+    </nav>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+<style>
+main{margin-top:18px}
+section{display:none}section.on{display:block}
+h2{font-size:18px;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--text-dim);margin:0 0 12px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+select{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-pill);padding:7px 13px;font-size:16px;min-height:40px}
+.box,.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;transition:border-color .15s}
+.card{margin-bottom:10px}.card:hover{border-color:var(--text-faint)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:right;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);padding:8px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface);cursor:pointer;user-select:none;font-weight:600}
+th[aria-sort]{color:var(--accent)}th[aria-sort=descending]::after{content:" ▼"}th[aria-sort=ascending]::after{content:" ▲"}
+td{padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;color:var(--text-dim);text-align:right}
+td.t,th.t{text-align:left}td.t{position:sticky;left:0;background:var(--surface);font-weight:600;color:var(--text);z-index:1}
+tbody tr:hover td{background:var(--surface-3)}
+td.num{font-family:"IBM Plex Mono",monospace}
+.heat{border-radius:6px;padding:2px 6px;color:var(--text)}
+.avatar{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;overflow:hidden;background:var(--surface-3);flex:none;box-shadow:0 0 0 2px var(--surface)}
+.avatar{position:relative}.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:2px;background:var(--surface-3)}
+.tm{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}
+.form i{display:inline-block;width:18px;height:18px;border-radius:50%;font:700 9.5px/18px "IBM Plex Mono",monospace;text-align:center;font-style:normal;margin-left:3px}
+.form .W{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(18,230,173,.5)}
+.form .D{background:var(--gold-soft);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,200,97,.5)}
+.form .L{background:var(--rose-soft);color:var(--rose);box-shadow:inset 0 0 0 1px rgba(255,111,149,.5)}
+.zone1 td:first-child{box-shadow:inset 3px 0 var(--accent)}.zone2 td:first-child{box-shadow:inset 3px 0 var(--gold)}
+.legend{font-size:12px;color:var(--text-dim);margin-top:10px;display:flex;gap:16px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.empty{padding:24px;text-align:center;color:var(--text-faint);font-size:13px}
+.note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
+</style>
+<main id="main">
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Οι εκτιμήσεις βγαίνουν από τους τελευταίους αγώνες που διαλέγεις (L5/L10/L15/ΟΛΟΙ, και από τις 3 σεζόν). Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος. Κάρτες &amp; φάουλ: 33% διαιτητής, 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα το νούμερο μιας ομάδας για μπάρες αγώνα-αγώνα.</p>
+    <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div></div><div id="upList"></div></section>
+  <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
+    <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
+    <div class="box scroll"><table id="tTable"></table></div><p class="note" id="tNote"></p></section>
+  <section id="markets"><h2>Over/Under · BTTS · Clean sheets</h2><p class="lead">Ποσοστό αγώνων κάθε ομάδας που βγήκαν over σε κάθε γραμμή (σύνολο αγώνα).</p>
+    <div class="bar"><div class="seg" id="mMarket"></div><div class="seg" id="mVenue"></div></div>
+    <div class="box scroll"><table id="mTable"></table></div></section>
+  <section id="referees"><h2>Διαιτητές</h2><p class="lead">Ό,τι έγινε στους αγώνες που σφύριξε ο καθένας. Πάτα σε έναν διαιτητή για τα παιχνίδια του.</p>
+    <div class="box scroll"><table id="rTable"></table></div><div id="rDetail"></div></section>
+  <section id="players"><h2>Παίκτες</h2><p class="lead">Οι πρώτοι σε κάθε κατηγορία.</p><div class="grid4" id="pGrid"></div></section>
+  <section id="standings"><h2>Βαθμολογία league phase</h2><p class="lead">Από τους αγώνες της φάσης πρωταθλήματος.</p>
+    <div class="box scroll"><table id="sTable"></table></div>
+    <div class="legend"><span style="--c:var(--accent)">1–8 στους «16»</span><span style="--c:var(--gold)">9–24 στα play-off</span></div></section>
+  <section id="matches"><h2>Αποτελέσματα</h2><p class="lead">Πάτα σε έναν αγώνα για τα στατιστικά του.</p>
+    <div class="bar"><select id="fTeam" aria-label="Ομάδα"></select></div><div id="mList"></div></section>
+</main>
+
+<style>
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.grid4 h3{margin:0;padding:12px 14px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);border-bottom:1px solid var(--border);font-weight:600}
+.grid4 ol{list-style:none;margin:0;padding:4px 0}
+.grid4 li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 14px;font-size:13px;font-weight:600}
+.grid4 li small{color:var(--text-faint);display:block;font-size:11px;font-weight:500}
+.grid4 li b{font:700 14px "IBM Plex Mono",monospace;color:var(--accent)}
+.round{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);margin:18px 0 8px}
+.mrow{display:grid;grid-template-columns:96px minmax(0,1fr) 64px minmax(0,1fr);gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;font-weight:600}
+.card .mrow{border:0}
+.mrow:hover{background:var(--surface-3)}.mrow .h{text-align:right}
+.mrow .sc{text-align:center;font:700 15px "IBM Plex Mono",monospace;color:var(--text)}
+.mrow .vs{color:var(--text-faint);font-weight:400;font-size:12px}
+.mrow time{font-size:10px;font-weight:500;font-family:"IBM Plex Mono",monospace;color:var(--text-faint);border:1px solid var(--border);border-radius:var(--radius-pill);padding:2px 8px;white-space:nowrap;justify-self:start}
+.mrow .h .tm{flex-direction:row-reverse}
+.mrow .avatar{width:30px;height:30px;font-size:10px}
+.det{padding:14px 16px 16px;border-top:1px solid var(--border);background:var(--surface)}
+.cmp{display:grid;grid-template-columns:52px 1fr auto 1fr 52px;gap:8px;align-items:center;font-size:11px;margin:6px 0}
+.cmp .l{text-align:center;color:var(--text-faint);min-width:120px;text-transform:uppercase;letter-spacing:.05em;font-size:9.5px;font-weight:600}
+.cmp .bh,.cmp .ba{height:8px;border-radius:999px;background:var(--surface-3);position:relative;overflow:hidden}
+.cmp .bh i,.cmp .ba i{position:absolute;top:0;bottom:0;border-radius:999px}
+.cmp .bh i{right:0;background:var(--accent);box-shadow:var(--glow-accent)}.cmp .ba i{left:0;background:var(--rose)}
+.cmp .v{font:700 13px "IBM Plex Mono",monospace;text-align:center;color:var(--text)}
+.refline{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.estw{border-top:1px solid var(--border);padding-top:12px}
+.est{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));margin:0 16px 12px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+.est>div{padding:6px 10px;border-bottom:1px solid var(--border);font-size:12.5px}
+.est>div:nth-last-child(-n+4){border-bottom:0}
+.est .eh{font:600 9.5px "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:center;background:var(--surface-2)}
+.est .el{color:var(--text-dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est .ev{font:600 13px "IBM Plex Mono",monospace;text-align:center;color:var(--text)}
+.est .tot{background:var(--accent-soft);color:var(--accent)}.est .eh.tot{color:var(--accent)}
+.est [data-k]{cursor:pointer}.est .sel{box-shadow:inset 0 0 0 999px rgba(18,230,173,.08)}.est .el.sel{color:var(--accent);box-shadow:inset 3px 0 var(--accent),inset 0 0 0 999px rgba(18,230,173,.08)}
+.est .ev.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.what{font-weight:500;color:var(--accent);font-size:11.5px}.what.ag{color:var(--rose)}
+.est [data-k]:hover{background:var(--surface-3)}
+.wlbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.05em;color:var(--text-faint)}
+.chartw{margin:0 16px 14px}
+.chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-faint);margin-bottom:8px}
+.chead b{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.wseg button{padding:4px 10px;min-height:28px;font-size:11px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.chart{border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 10px 6px;background:var(--surface-2)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.ch .hit{font:600 10px "IBM Plex Mono",monospace;color:var(--text-faint);white-space:nowrap}.ch .hit b{color:var(--accent)}
+.bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:16px;margin-bottom:150px}
+.bars .b{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;max-width:42px}
+.bars .b i{display:block;border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars .b.up i{background:var(--accent);box-shadow:var(--glow-accent)}.bars .b.dn i{background:var(--rose);opacity:.75}
+.bars em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 10px "IBM Plex Mono",monospace;color:var(--text-dim);font-style:normal;padding-bottom:2px}
+.bars .op{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px}
+.bars .op .avatar{width:20px;height:20px;font-size:7px;box-shadow:none}
+.bars .ha{font:600 8.5px "IBM Plex Mono",monospace;color:var(--text-faint)}
+.bars .nm{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10.5px/1.1 "IBM Plex Sans",sans-serif;color:var(--text-dim);white-space:nowrap;max-height:118px;overflow:hidden;text-overflow:ellipsis}
+.bars .b.old i{opacity:.45}
+.bars .b{cursor:pointer}.bars .b:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.bars .b.act i{outline:2px solid var(--gold);outline-offset:2px}.bars .b:hover i{filter:brightness(1.15)}
+.mdet:empty{display:none}
+.gcard{margin-top:10px;border:1px solid var(--gold);border-radius:var(--radius-md);background:var(--surface);padding:12px 14px;box-shadow:0 0 16px -6px rgba(255,200,97,.5)}
+.gmeta{font:500 10.5px "IBM Plex Mono",monospace;color:var(--text-faint)}
+.gscore{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:10px 0;font-weight:600;font-size:14px}
+.gscore>.tm:first-child{justify-content:flex-end;flex-direction:row-reverse}.gscore b{font:700 22px "IBM Plex Mono",monospace;color:var(--text)}
+.gscore .avatar{width:30px;height:30px;font-size:10px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.gchip{font:600 10px "IBM Plex Mono",monospace;color:var(--text-dim);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+.gchip.redc{color:var(--rose);border-color:rgba(255,111,149,.5);background:var(--rose-soft)}
+.evs{display:flex;flex-direction:column;gap:4px}
+.evr{display:grid;grid-template-columns:52px 92px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 8px;border-radius:8px;background:var(--surface-2)}
+.evr .mn{font:700 13px "IBM Plex Mono",monospace;color:var(--text)}
+.evt{font:700 9.5px "IBM Plex Mono",monospace;letter-spacing:.04em;border-radius:5px;padding:2px 6px;text-align:center}
+.evt.goal{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(18,230,173,.45)}
+.evt.red{background:var(--rose-soft);color:var(--rose);box-shadow:inset 0 0 0 1px rgba(255,111,149,.5)}
+.evr .pl{color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evr .who{font:600 10.5px "IBM Plex Mono",monospace;color:var(--text-faint)}
+.gall{margin-top:10px}.gall summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent);padding:6px 0}
+.gall .det{border:0;padding:6px 0 0;background:none}
+.gclose{margin-top:10px;background:none;border:1px solid var(--border);border-radius:999px;color:var(--text-dim);font-size:11.5px;font-weight:600;padding:6px 12px;cursor:pointer;min-height:34px}
+.bars .line{position:absolute;left:0;right:0;border-top:2px dashed var(--gold);z-index:2;pointer-events:none}
+.bars .line span{position:absolute;right:0;bottom:2px;font:700 10px "IBM Plex Mono",monospace;color:var(--gold);background:var(--surface);border:1px solid var(--gold);border-radius:6px;padding:0 5px}
+.rtag{font:600 8.5px "IBM Plex Mono",monospace;color:var(--rose);border:1px solid rgba(255,111,149,.4);border-radius:999px;padding:1px 5px;vertical-align:1px}
+@media(max-width:600px){body{padding:0 12px 64px}.rtag{display:none}.refline .pill .k{white-space:normal}.est>div{padding:6px 7px}.mrow{grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);padding:12px}.mrow time{grid-column:1/-1}.cmp .l{min-width:84px}.cmp{grid-template-columns:40px 1fr auto 1fr 40px}.tm span{overflow:hidden;text-overflow:ellipsis}.pill{min-width:0;flex:1 1 calc(33% - 8px)}}
+.foot{margin-top:30px;color:var(--text-faint);font-size:11px;text-align:center}
+</style>
+<div class="foot">Δεδομένα: Sportmonks. Ενημερώνονται αυτόματα κάθε πρωί. Τα ποσοστά είναι ιστορικά και δεν αποτελούν πρόβλεψη.</div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATS = [
+  ['goals','Γκολ'],['assists','Ασίστ'],['shots','Σουτ'],['sot','Στο τέρμα'],['corners','Κόρνερ'],['tackles','Τάκλιν'],
+  ['goalKicks','Άουτ (goal kick)'],['freeKicks','Ελεύθερα'],['throwIns','Πλάγια'],['fouls','Φάουλ'],['offsides','Οφσάιντ'],
+  ['passes','Πάσες'],['yellow','Κίτρινες'],['red','Κόκκινες'],['cards','Κάρτες']];
+const MARKETS = {goals:['Γκολ',[0.5,1.5,2.5,3.5,4.5]],corners:['Κόρνερ',[7.5,8.5,9.5,10.5,11.5]],cards:['Κάρτες',[2.5,3.5,4.5,5.5,6.5]],sot:['Σουτ στο τέρμα',[6.5,7.5,8.5,9.5,10.5]],shots:['Σουτ',[20.5,22.5,24.5,26.5,28.5]],fouls:['Φάουλ',[20.5,22.5,24.5,26.5]],offsides:['Οφσάιντ',[2.5,3.5,4.5]]};
+let D, T, done = [], up = [];
+const ZERO = new Set(['yellow','red','yellowRed','penalties','assists','offsides','saves','blocked']);
+const st = {tMode:'avg', tSide:'for', tVenue:'all', mMarket:'goals', mVenue:'all', sort:{}};
+const fmt = (v, d = 1) => v == null || isNaN(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('el-GR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = v => v == null || isNaN(v) ? '–' : Math.round(v * 100) + '%';
+const team = id => T[id] || {name: '#' + id, short: '?', logo: ''};
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const avatar = t => `<span class="avatar" style="background:hsl(${hue(t.name)} 55% 38%)">${esc((t.short || t.name).slice(0, 2).toUpperCase())}${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+const tm = (id, short) => { const t = team(id); return `<span class="tm">${avatar(t)}<span>${esc(short ? t.short : t.name)}</span></span>`; };
+const dt = ms => new Date(ms).toLocaleString('el-GR', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+// τιμή στατιστικού για μια πλευρά (0 γηπεδούχος, 1 φιλοξενούμενος)
+function val(m, k, side) {
+  if (k === 'goals') return side ? m.ag : m.hg;
+  if (k === 'cards') { const y = m.s.yellow?.[side], r = m.s.red?.[side]; return y == null && r == null ? null : (y || 0) + (r || 0); }
+  const v = m.s[k];
+  if (v) return v[side] ?? 0;                       // η μία πλευρά υπάρχει, άρα η άλλη ήταν 0
+  return ZERO.has(k) && Object.keys(m.s).length ? 0 : null; // το Sportmonks παραλείπει τα μηδενικά
+}
+const tot = (m, k) => { const a = val(m, k, 0), b = val(m, k, 1); return a == null || b == null ? null : a + b; };
+
+function agg(tid, venue) {
+  const ms = done.filter(m => (venue !== 'away' && m.h === tid) || (venue !== 'home' && m.a === tid));
+  const r = {n: ms.length};
+  for (const [k] of STATS) {
+    let f = 0, a = 0, c = 0;
+    for (const m of ms) { const s = m.h === tid ? 0 : 1, x = val(m, k, s), y = val(m, k, 1 - s); if (x == null || y == null) continue; f += x; a += y; c++; }
+    r[k] = {f, a, c};
+  }
+  return r;
+}
+function cell(o, mode, side) {
+  if (!o || !o.c) return null;
+  const v = side === 'for' ? o.f : side === 'against' ? o.a : o.f + o.a;
+  return mode === 'avg' ? v / o.c : v;
+}
+
+function seg(id, key, opts, cb) {
+  const el = $('#' + id);
+  el.innerHTML = opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${st[key] === v}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); cb(); };
+}
+
+function sortable(tblId, rows, cols, def) {
+  const s = st.sort[tblId] ||= {k: def, dir: -1};
+  rows.sort((a, b) => { const x = a[s.k], y = b[s.k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y, 'el') : x - y) * s.dir; });
+  const max = {}; for (const c of cols) if (c.heat) max[c.k] = Math.max(...rows.map(r => r[c.k] ?? -Infinity)), max[c.k + '_'] = Math.min(...rows.map(r => r[c.k] ?? Infinity));
+  const el = $('#' + tblId);
+  el.innerHTML = `<thead><tr>${cols.map(c => `<th class="${c.t ? 't' : ''}" data-k="${c.k}" ${s.k === c.k ? `aria-sort="${s.dir < 0 ? 'descending' : 'ascending'}"` : ''} tabindex="0">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr class="${r._cls || ''}" ${r._click ? `data-click="${esc(r._click)}" style="cursor:pointer"` : ''}>${cols.map(c => {
+      if (c.html) return `<td class="${c.t ? 't' : ''}">${c.html(r)}</td>`;
+      const v = r[c.k];
+      let bg = '';
+      if (c.heat && v != null && max[c.k] > max[c.k + '_']) { const p = (v - max[c.k + '_']) / (max[c.k] - max[c.k + '_']); bg = ` style="background:rgba(${c.heat === 'bad' ? '255,111,149' : '18,230,173'},${(p * .32).toFixed(2)})"`; }
+      return `<td class="num"><span class="heat"${bg}>${c.f ? c.f(v) : esc(v)}</span></td>`;
+    }).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="empty">Δεν υπάρχουν ακόμα δεδομένα.</td></tr>`}</tbody>`;
+  el.querySelector('thead').onclick = el.querySelector('thead').onkeydown = e => {
+    if (e.type === 'keydown' && e.key !== 'Enter') return;
+    const th = e.target.closest('th'); if (!th) return;
+    const k = th.dataset.k; s.dir = s.k === k ? -s.dir : (cols.find(c => c.k === k).t ? 1 : -1); s.k = k; sortable(tblId, rows, cols, def);
+  };
+  return el;
+}
+
+function teamIds() { return Object.keys(T).map(Number).filter(id => done.some(m => m.h === id || m.a === id) || up.some(m => m.h === id || m.a === id)); }
+
+function renderTeams() {
+  const rows = teamIds().map(id => { const a = agg(id, st.tVenue), r = {team: team(id).name, id, n: a.n}; for (const [k] of STATS) r[k] = cell(a[k], st.tMode, st.tSide); return r; });
+  const d = st.tMode === 'avg' ? 2 : 0, bad = st.tSide === 'against';
+  sortable('tTable', rows, [{k:'team', l:'Ομάδα', t:1, html: r => tm(r.id)}, {k:'n', l:'Αγ'}, ...STATS.map(([k, l]) => ({k, l, heat: bad ? 'bad' : 1, f: v => fmt(v, d)}))], 'goals');
+  $('#tNote').textContent = st.tSide === 'for' ? '«Υπέρ»: ό,τι έκανε η ομάδα. Φάουλ = φάουλ που έκανε. Ελεύθερα = ελεύθερα χτυπήματα που κέρδισε.' : st.tSide === 'against' ? '«Κατά»: ό,τι έκαναν οι αντίπαλοι απέναντί της.' : '«Σύνολο»: και οι δύο ομάδες μαζί στους αγώνες της.';
+}
+
+function renderMarkets() {
+  const [label, lines] = MARKETS[st.mMarket];
+  const rows = teamIds().map(id => {
+    const ms = done.filter(m => (st.mVenue !== 'away' && m.h === id) || (st.mVenue !== 'home' && m.a === id));
+    const tv = ms.map(m => tot(m, st.mMarket)).filter(v => v != null);
+    const r = {team: team(id).name, id, n: tv.length, avg: tv.length ? tv.reduce((a, b) => a + b, 0) / tv.length : null};
+    lines.forEach(L => r['o' + L] = tv.length ? tv.filter(v => v > L).length / tv.length : null);
+    if (st.mMarket === 'goals') {
+      const g = ms.filter(m => m.hg != null);
+      r.btts = g.length ? g.filter(m => m.hg > 0 && m.ag > 0).length / g.length : null;
+      r.cs = g.length ? g.filter(m => (m.h === id ? m.ag : m.hg) === 0).length / g.length : null;
+      r.fts = g.length ? g.filter(m => (m.h === id ? m.hg : m.ag) === 0).length / g.length : null;
+    }
+    return r;
+  });
+  const cols = [{k:'team', l:'Ομάδα', t:1, html: r => tm(r.id)}, {k:'n', l:'Αγ'}, {k:'avg', l:`Μ.Ο. ${label.toLowerCase()}`, f: v => fmt(v, 2), heat:1},
+    ...lines.map(L => ({k: 'o' + L, l: `O ${String(L).replace('.', ',')}`, f: pct, heat:1}))];
+  if (st.mMarket === 'goals') cols.push({k:'btts', l:'BTTS', f: pct, heat:1}, {k:'cs', l:'Clean sheet', f: pct, heat:1}, {k:'fts', l:'Δεν σκόραρε', f: pct, heat:'bad'});
+  sortable('mTable', rows, cols, st.mMarket === 'goals' ? 'o2.5' : 'avg');
+}
+
+function refAgg() {
+  const R = {};
+  for (const m of done) {
+    if (!m.ref) continue;
+    const r = R[m.ref.id] ||= {id: m.ref.id, name: m.ref.name, ms: []};
+    r.ms.push(m);
+  }
+  return Object.values(R).map(r => {
+    const av = k => { const v = r.ms.map(m => tot(m, k)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const side = (k, s) => { const v = r.ms.map(m => val(m, k, s)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const cards = r.ms.map(m => tot(m, 'cards')).filter(x => x != null);
+    return {...r, n: r.ms.length, yellow: av('yellow'), red: r.ms.reduce((a, m) => a + (tot(m, 'red') || 0), 0), cards: av('cards'),
+      cH: side('cards', 0), cA: side('cards', 1), fouls: av('fouls'), pens: r.ms.reduce((a, m) => a + (tot(m, 'penalties') || 0), 0),
+      offsides: av('offsides'), goals: av('goals'), corners: av('corners'),
+      o35: cards.length ? cards.filter(v => v > 3.5).length / cards.length : null, o45: cards.length ? cards.filter(v => v > 4.5).length / cards.length : null,
+      hw: r.ms.filter(m => m.hg > m.ag).length / r.ms.length, _click: r.id};
+  });
+}
+let REFS = [];
+function renderRefs() {
+  REFS = refAgg();
+  const el = sortable('rTable', REFS, [{k:'name', l:'Διαιτητής', t:1, html: r => esc(r.name)}, {k:'n', l:'Αγ'},
+    {k:'cards', l:'Κάρτες/αγ', f: v => fmt(v, 2), heat:'bad'}, {k:'yellow', l:'Κίτρινες/αγ', f: v => fmt(v, 2), heat:'bad'}, {k:'red', l:'Κόκκινες', heat:'bad'},
+    {k:'cH', l:'Κάρτες γηπ.', f: v => fmt(v, 2)}, {k:'cA', l:'Κάρτες φιλ.', f: v => fmt(v, 2)},
+    {k:'o35', l:'O 3,5 κάρτες', f: pct, heat:'bad'}, {k:'o45', l:'O 4,5 κάρτες', f: pct, heat:'bad'},
+    {k:'fouls', l:'Φάουλ/αγ', f: v => fmt(v, 1), heat:'bad'}, {k:'pens', l:'Πέναλτι', heat:'bad'}, {k:'offsides', l:'Οφσάιντ/αγ', f: v => fmt(v, 1)},
+    {k:'goals', l:'Γκολ/αγ', f: v => fmt(v, 2), heat:1}, {k:'corners', l:'Κόρνερ/αγ', f: v => fmt(v, 1)}, {k:'hw', l:'Νίκη γηπ.', f: pct}], 'cards');
+  el.querySelector('tbody').onclick = e => { const tr = e.target.closest('tr[data-click]'); if (tr) showRef(+tr.dataset.click); };
+}
+function showRef(id) {
+  const r = REFS.find(x => x.id === id); if (!r) return;
+  $('#rDetail').innerHTML = `<h3 class="round">Αγώνες του ${esc(r.name)}</h3><div class="box">${r.ms.slice().reverse().map(mRow).join('')}</div>`;
+  $('#rDetail').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function renderPlayers() {
+  if (D.multi) { $('#pGrid').innerHTML = '<p class="empty">Διάλεξε μία σεζόν για να δεις τους παίκτες.</p>'; return; }
+  const P = D.players || {}, cats = [['goals','Γκολ'],['assists','Ασίστ'],['yellow','Κίτρινες κάρτες'],['red','Κόκκινες κάρτες']];
+  $('#pGrid').innerHTML = cats.map(([k, l]) => `<div class="box"><h3>${l}</h3><ol>${(P[k] || []).slice(0, 15).map((p, i) =>
+    `<li><span>${i + 1}. ${esc(p.name)}<small>${esc(team(p.team).name)}</small></span><b>${esc(p.v)}</b></li>`).join('') || '<li class="empty">Χωρίς δεδομένα ακόμα</li>'}</ol></div>`).join('');
+}
+
+function renderStandings() {
+  if (D.multi) { $('#sTable').innerHTML = '<tbody><tr><td class="empty">Διάλεξε μία σεζόν για να δεις τη βαθμολογία.</td></tr></tbody>'; return; }
+  const lp = done.filter(m => /league/i.test(m.stage)), src = lp.length ? lp : done.filter(m => !/final|play|knock/i.test(m.stage));
+  const S = {};
+  for (const m of src) for (const [id, gf, ga, home] of [[m.h, m.hg, m.ag, 1], [m.a, m.ag, m.hg, 0]]) {
+    if (gf == null) continue;
+    const r = S[id] ||= {id, team: team(id).name, p:0, w:0, d:0, l:0, gf:0, ga:0, agf:0, form: []};
+    r.p++; r.gf += gf; r.ga += ga; if (!home) r.agf += gf;
+    const res = gf > ga ? 'W' : gf < ga ? 'L' : 'D'; r[res.toLowerCase()]++; r.form.push(res);
+  }
+  const api = Object.fromEntries((D.standings || []).filter(s => !s.stage || /league/i.test(s.stage)).map(s => [s.team, s]));
+  const rows = Object.values(S).map(r => ({...r, gd: r.gf - r.ga, pts: api[r.id]?.pts ?? r.w * 3 + r.d}));
+  rows.sort((a, b) => (api[a.id] && api[b.id]) ? api[a.id].pos - api[b.id].pos : b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || b.agf - a.agf || b.w - a.w);
+  rows.forEach((r, i) => { r.pos = i + 1; r._cls = i < 8 ? 'zone1' : i < 24 ? 'zone2' : ''; });
+  st.sort.sTable = {k: 'pos', dir: 1};
+  sortable('sTable', rows, [{k:'pos', l:'#'}, {k:'team', l:'Ομάδα', t:1, html: r => tm(r.id)}, {k:'p', l:'Αγ'}, {k:'w', l:'Ν'}, {k:'d', l:'Ι'}, {k:'l', l:'Η'},
+    {k:'gf', l:'ΓΥ'}, {k:'ga', l:'ΓΚ'}, {k:'gd', l:'ΔΓ', f: v => v > 0 ? '+' + v : v}, {k:'pts', l:'Β'},
+    {k:'form', l:'Φόρμα', html: r => `<span class="form">${r.form.slice(-5).map(x => `<i class="${x}">${{W:'Ν', D:'Ι', L:'Η'}[x]}</i>`).join('')}</span>`}], 'pos');
+}
+
+function cmpRows(pairs) {
+  return pairs.map(([l, h, a, d = 1]) => {
+    const mx = Math.max(h ?? 0, a ?? 0) || 1;
+    return `<div class="cmp"><span class="v">${fmt(h, d)}</span><div class="bh"><i style="width:${(h ?? 0) / mx * 100}%"></i></div><span class="l">${esc(l)}</span><div class="ba"><i style="width:${(a ?? 0) / mx * 100}%"></i></div><span class="v">${fmt(a, d)}</span></div>`;
+  }).join('');
+}
+function mRow(m) {
+  return `<div class="mrow" data-id="${m.id}"><time>${esc(dt(m.date))}</time><div class="h">${tm(m.h)}</div><div class="sc">${m.done ? `${esc(m.hg)} - ${esc(m.ag)}` : '<span class="vs">vs</span>'}</div><div>${tm(m.a)}</div></div>`;
+}
+function matchDetail(m) {
+  if (m.done) return `<div class="det">${cmpRows(STATS.map(([k, l]) => [l, val(m, k, 0), val(m, k, 1), 0]).filter(r => r[1] != null || r[2] != null))}${m.ref ? `<p class="note">Διαιτητής: ${esc(m.ref.name)}</p>` : ''}</div>`;
+  const H = agg(m.h, 'home'), A = agg(m.a, 'away'), Ha = agg(m.h, 'all'), Aa = agg(m.a, 'all');
+  const pick = (x, y, k) => x[k].c >= 2 ? x : y;
+  const rows = STATS.map(([k, l]) => [l, cell(pick(H, Ha, k)[k], 'avg', 'for'), cell(pick(A, Aa, k)[k], 'avg', 'for'), 2]);
+  rows.push(['Γκολ που δέχεται', cell(Ha.goals, 'avg', 'against'), cell(Aa.goals, 'avg', 'against'), 2]);
+  return `<div class="det"><p class="note">Μέσοι όροι ανά αγώνα στη διοργάνωση (γηπεδούχος εντός, φιλοξενούμενος εκτός, όπου υπάρχουν τουλάχιστον 2 αγώνες).</p>${cmpRows(rows)}</div>`;
+}
+function bindRows(root) {
+  root.onclick = e => {
+    const r = e.target.closest('.mrow'); if (!r) return;
+    const nx = r.nextElementSibling;
+    if (nx?.classList.contains('det')) { nx.remove(); return; }
+    const m = D.matches.find(x => x.id == r.dataset.id); r.insertAdjacentHTML('afterend', matchDetail(m));
+  };
+}
+bindRows($('#mList')); bindRows($('#upList')); bindRows($('#rDetail'));
+
+function renderMatches() {
+  const f = +$('#fTeam').value || 0, ms = done.filter(m => !f || m.h === f || m.a === f).slice().reverse();
+  let last = '', html = '';
+  for (const m of ms) { const g = (D.multi ? sLabel(m.season) + ' · ' : '') + (m.round ? `${m.stage} · ${m.round}` : m.stage); if (g !== last) { html += `${last ? '</div>' : ''}<h3 class="round">${esc(g || 'Αγώνες')}</h3><div class="box">`; last = g; } html += mRow(m); }
+  $('#mList').innerHTML = html ? html + '</div>' : '<p class="empty">Δεν υπάρχουν ακόμα αποτελέσματα.</p>';
+}
+
+// ΕΚΤΙΜΗΣΕΙΣ
+// Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα + 50% ό,τι δέχεται ο αντίπαλος.
+// Κάρτες & φάουλ (σύνολο αγώνα): 1/3 διαιτητής (όλες οι σεζόν) + 1/3 αγώνες γηπεδούχου + 1/3 αγώνες φιλοξενούμενου,
+// και μοιράζονται στις ομάδες με την αναλογία της πρώτης μεθόδου.
+const EST = [['goals','Γκολ',2],['shots','Σουτ',1],['sot','Σουτ στο τέρμα',1],['corners','Κόρνερ',1],['cards','Κάρτες',2],['fouls','Φάουλ',1],
+  ['offsides','Οφσάιντ',1],['tackles','Τάκλιν',1],['throwIns','Πλάγια',1],['goalKicks','Άουτ (goal kick)',1],['freeKicks','Ελεύθερα',1]];
+const REF_STATS = new Set(['cards','fouls']);
+const mean = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+// Οι εκτιμήσεις βγαίνουν από τους τελευταίους N αγώνες κάθε ομάδας (L5/L10/L15/ΟΛΟΙ), από όλες τις σεζόν.
+function lastN(id) {
+  const ms = ALLM.filter(m => (withQ || !m.q) && (m.h === id || m.a === id)).sort((x, y) => y.date - x.date);
+  return WIN ? ms.slice(0, WIN) : ms;
+}
+function side(id) {
+  const ms = lastN(id), r = {};
+  for (const [k] of STATS) {
+    let f = 0, a = 0, c = 0;
+    for (const m of ms) { const s = m.h === id ? 0 : 1, x = val(m, k, s), y = val(m, k, 1 - s); if (x == null || y == null) continue; f += x; a += y; c++; }
+    r[k] = {f, a, c};
+  }
+  return k => r[k];
+}
+function refStat(refId, k) {
+  let ms = POOL.filter(m => m.ref.id === refId && (withQ || !m.q)).sort((x, y) => y.date - x.date);
+  if (WIN) ms = ms.slice(0, WIN);
+  const v = ms.map(m => tot(m, k)).filter(x => x != null);
+  return v.length ? {avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length} : null;
+}
+function estimate(m) {
+  const H = side(m.h), A = side(m.a), out = {};
+  for (const [k] of EST) {
+    const h = H(k), a = A(k), av = (o, f) => o && o.c ? (f ? o.f : o.a) / o.c : null;
+    const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
+    let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null;
+    if (REF_STATS.has(k)) {
+      const th = hf != null && ha != null ? hf + ha : null, ta = af != null && aa != null ? af + aa : null, r = m.ref ? refStat(m.ref.id, k) : null;
+      const t2 = mean([th, ta, r?.avg]);
+      if (t2 != null) { const sh = eh != null && ea != null && eh + ea > 0 ? eh / (eh + ea) : .5; total = t2; eh = t2 * sh; ea = t2 * (1 - sh); }
+      parts = {th, ta, r};
+    }
+    out[k] = {h: eh, a: ea, t: total, parts, n: Math.min(h?.c || 0, a?.c || 0)};
+  }
+  return out;
+}
+// Μπάρες: οι τελευταίοι αγώνες κάθε ομάδας στο στατιστικό που διάλεξες, με γραμμή την εκτίμηση.
+const SEL = {}; let WIN = 10;
+const WINS = [[5,'L5'],[10,'L10'],[15,'L15'],[0,'ΟΛΟΙ']];
+try { const w = +localStorage.getItem('win'); if (WINS.some(x => x[0] === w) && localStorage.getItem('win') !== null) WIN = w; } catch {}
+function setWin(v) { WIN = v; try { localStorage.setItem('win', v); } catch {} renderUpcoming(); }
+$('#wSeg').onclick = e => { const b = e.target.closest('[data-w]'); if (b) setWin(+b.dataset.w); };
+function series(id, k, n, against) {
+  // οι μπάρες παίρνουν τους πιο πρόσφατους αγώνες από όλες τις σεζόν, ώστε το L10 να γεμίζει και με πέρσι
+  const ms = ALLM.filter(m => (withQ || !m.q) && (m.h === id || m.a === id)).sort((x, y) => x.date - y.date)
+    .map(m => { const s = m.h === id ? 0 : 1; return {id: m.id, v: val(m, k, against ? 1 - s : s), opp: s ? m.h : m.a, ha: s ? 'Ε' : 'Γ', date: m.date, old: m.season !== SEASONS[0][0], sl: sLabel(m.season || '')}; })
+    .filter(x => x.v != null);
+  return n ? ms.slice(-n) : ms;
+}
+function bars(id, k, line, d, against, lbl) {
+  const S = series(id, k, WIN, against), t = team(id);
+  const who = `<span class="tm">${avatar(t)}<span>${esc(t.name)} <span class="what ${against ? 'ag' : ''}">${esc(lbl)}</span></span></span>`;
+  if (!S.length) return `<div class="chart"><div class="ch">${who}</div><p class="empty">Χωρίς αγώνες ακόμα</p></div>`;
+  const max = Math.max(line || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = line == null ? 0 : S.filter(x => x.v > line).length;
+  return `<div class="chart"><div class="ch">${who}<span class="hit">OVER ${line == null ? '–' : fmt(line, d)} · <b>${hits}/${S.length}</b></span></div>
+  <div class="bars">${line == null ? '' : `<div class="line" style="bottom:${line / max * 100}%"><span>${fmt(line, d)}</span></div>`}${S.map(x =>
+    `<div class="b ${line != null && x.v > line ? 'up' : 'dn'}${x.old ? ' old' : ''}" data-m="${x.id}" role="button" tabindex="0" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'Γ' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><span class="op">${avatar(team(x.opp))}<span class="ha">${x.ha}</span><span class="nm">${esc(team(x.opp).name)}</span></span></div>`).join('')}</div></div>`;
+}
+// side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = και τα δύο ζευγάρια
+function charts(m, k, E, side = 'h') {
+  const [, l, d] = EST.find(x => x[0] === k), e = E[k], L = l.toLowerCase();
+  const [fw, ag] = {goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
+    corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
+  const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`)}${bars(def, k, line, d, true, `· ${ag}`)}</div>`;
+  const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? pair(m.h, m.a, e.h) + pair(m.a, m.h, e.a) : pair(m.h, m.a, e.h);
+  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (Γ εντός, Ε εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div></div>
+  ${body}<div class="mdet"></div>`;
+}
+// Πατώντας μια μπάρα: σκορ, λεπτά γκολ, κόκκινες και όλα τα στατιστικά του αγώνα
+const EVL = {g: ['ΓΚΟΛ', 'goal'], p: ['ΓΚΟΛ (ΠΕΝ.)', 'goal'], og: ['ΑΥΤΟΓΚΟΛ', 'goal'], r: ['ΚΟΚΚΙΝΗ', 'red'], yr: ['2Η ΚΙΤΡΙΝΗ', 'red']};
+function gameCard(m) {
+  const H = team(m.h), A = team(m.a), ev = m.ev;
+  const mins = e => e[0] == null ? '' : `${e[0]}'${e[1] ? '+' + e[1] : ''}`;
+  const reds = ev ? ev.filter(e => e[2] === 'r' || e[2] === 'yr') : null, redN = reds ? reds.length : (tot(m, 'red') ?? 0);
+  const list = ev == null ? '<p class="note">Τα λεπτά των γκολ και των καρτών θα εμφανιστούν μετά την επόμενη ενημέρωση δεδομένων.</p>'
+    : ev.length ? `<div class="evs">${ev.map(e => `<div class="evr ${e[3] ? 'aw' : 'hm'}"><span class="mn">${mins(e)}</span><span class="evt ${EVL[e[2]][1]}">${EVL[e[2]][0]}</span><span class="pl">${esc(e[4])}</span><span class="who">${esc(team(e[3] ? m.a : m.h).short)}</span></div>`).join('')}</div>`
+    : '<p class="note">Χωρίς γκολ και κόκκινες.</p>';
+  return `<div class="gcard"><div class="gmeta">${esc(dt(m.date))} · ${esc(sLabel(m.season || ''))} · ${esc(m.stage)}${m.round ? ' · ' + esc(m.round) : ''}${m.ref ? ' · Διαιτητής ' + esc(m.ref.name) : ''}</div>
+  <div class="gscore"><span class="tm">${avatar(H)}<span>${esc(H.name)}</span></span><b>${esc(m.hg)} - ${esc(m.ag)}</b><span class="tm">${avatar(A)}<span>${esc(A.name)}</span></span></div>
+  <div class="gchips"><span class="gchip ${redN ? 'redc' : ''}">ΚΟΚΚΙΝΕΣ ${esc(redN)}</span><span class="gchip">ΚΑΡΤΕΣ ${fmt(tot(m, 'cards'), 0)}</span><span class="gchip">ΚΟΡΝΕΡ ${fmt(tot(m, 'corners'), 0)}</span></div>
+  ${list}<details class="gall"><summary>Όλα τα στατιστικά του αγώνα</summary>${matchDetail(m)}</details><button type="button" class="gclose">Κλείσιμο ✕</button></div>`;
+}
+$('#upList').addEventListener('click', e => {
+  const w = e.target.closest('[data-w]');
+  if (w) { setWin(+w.dataset.w); return; }
+  if (e.target.closest('.gclose')) { const box = e.target.closest('.mdet'); box.innerHTML = ''; box.closest('.chartw').querySelectorAll('.b.act').forEach(x => x.classList.remove('act')); return; }
+  const b = e.target.closest('.bars .b[data-m]');
+  if (b) {
+    const wrap = b.closest('.chartw'), box = wrap.querySelector('.mdet'), was = b.classList.contains('act');
+    wrap.querySelectorAll('.b.act').forEach(x => x.classList.remove('act'));
+    if (was) { box.innerHTML = ''; return; }
+    const g = ALLM.find(x => x.id == b.dataset.m); if (!g) return;
+    wrap.querySelectorAll(`.b[data-m="${b.dataset.m}"]`).forEach(x => x.classList.add('act'));
+    box.innerHTML = gameCard(g); box.scrollIntoView({behavior: 'smooth', block: 'nearest'}); return;
+  }
+  const c = e.target.closest('.est [data-k]'); if (!c) return;
+  const card = c.closest('.card'), id = card.querySelector('.mrow').dataset.id, m = D.matches.find(x => x.id == id);
+  const sel = SEL[id] = {k: c.dataset.k, side: c.dataset.side};
+  card.querySelectorAll('.est [data-k]').forEach(x => { x.classList.toggle('sel', x.dataset.k === sel.k); x.classList.toggle('on', x.dataset.k === sel.k && x.dataset.side === sel.side && !x.classList.contains('el')); });
+  card.querySelector('.chartw').innerHTML = charts(m, sel.k, estimate(m), sel.side);
+});
+$('#upList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.est [data-k], .bars .b')) e.target.click(); });
+function renderUpcoming() {
+  $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
+  const next = up.slice(0, 30);
+  $('#upList').innerHTML = next.map(m => {
+    const E = estimate(m), th = team(m.h), ta = team(m.a);
+    const sel = SEL[m.id] || {k: 'shots', side: 'h'};
+    const rows = EST.map(([k, l, d]) => { const e = E[k], c = (sd, cls) => `data-k="${k}" data-side="${sd}" class="${k === sel.k ? 'sel ' : ''}${k === sel.k && sd === sel.side && cls !== 'el' ? 'on ' : ''}${cls}"`;
+      return `<div ${c('h', 'el')} role="button" tabindex="0">${esc(l)}${REF_STATS.has(k) && m.ref ? ' <span class="rtag">+ ΔΙΑΙΤ.</span>' : ''}</div><div ${c('h', 'ev')} role="button" tabindex="0">${fmt(e.h, d)}</div><div ${c('t', 'ev tot')} role="button" tabindex="0">${fmt(e.t, d)}</div><div ${c('a', 'ev')} role="button" tabindex="0">${fmt(e.a, d)}</div>`; }).join('');
+    const c = E.cards.parts, f = E.fouls.parts;
+    const P = (k, v, cls = '') => `<div class="pill ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const why = m.ref ? `${P('Διαιτητής', esc(m.ref.name), 'avg')}${P(`Κάρτες διαιτ. · ${c.r ? c.r.n : 0} αγ`, c.r ? fmt(c.r.avg, 2) : '–', 'neg')}${P(`Κάρτες στους αγ. ${esc(th.short)}`, fmt(c.th, 2), 'gold')}${P(`Κάρτες στους αγ. ${esc(ta.short)}`, fmt(c.ta, 2), 'gold')}${P('Φάουλ διαιτ.', f.r ? fmt(f.r.avg, 1) : '–', 'neg')}`
+      : `<p class="note" style="margin:0">Δεν έχει οριστεί ακόμα διαιτητής: κάρτες και φάουλ βγαίνουν μόνο από τις δύο ομάδες.</p>`;
+    return `<div class="card">${mRow(m)}<div class="estw"><div class="est"><div class="eh"></div><div class="eh">${esc(th.short)}</div><div class="eh tot">ΣΥΝΟΛΟ</div><div class="eh">${esc(ta.short)}</div>${rows}</div><div class="chartw" data-mid="${m.id}">${charts(m, sel.k, E, sel.side)}</div><div class="refline">${why}</div></div></div>`;
+  }).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
+}
+
+function route() {
+  const id = (location.hash || '#upcoming').slice(1), ok = document.getElementById(id)?.tagName === 'SECTION' ? id : 'upcoming';
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === ok));
+  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + ok));
+}
+addEventListener('hashchange', route); route();
+
+const COMPS = {ucl: 'Champions League', uel: 'Europa League'};
+// Σεζόν: η πρώτη είναι η τρέχουσα (αρχείο data/ucl.json), οι υπόλοιπες data/ucl-2025-2026.json κ.λπ.
+const SEASONS = [['2026/2027', ''], ['2025/2026', '-2025-2026'], ['2024/2025', '-2024-2025']];
+const sLabel = n => n.replace(/^(\d{4})\/\d{2}(\d{2})$/, '$1-$2');
+let comp = 'ucl', season = '2026/2027';
+try { comp = COMPS[localStorage.getItem('comp')] ? localStorage.getItem('comp') : 'ucl'; const sv = localStorage.getItem('season'); if (sv === 'all' || SEASONS.some(x => x[0] === sv)) season = sv; } catch {}
+$('#seasons').innerHTML = [...SEASONS.map(([n]) => [n, sLabel(n)]), ['all', 'ΚΑΙ ΟΙ 3']].map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join('');
+$('#comps').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.c !== comp) load(b.dataset.c, season); };
+$('#seasons').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.s !== season) load(comp, b.dataset.s); };
+function clear() {
+  for (const id of ['#kpis', '#upList', '#tTable', '#mTable', '#rTable', '#rDetail', '#pGrid', '#sTable', '#mList']) $(id).innerHTML = '';
+}
+const getJSON = f => fetch(f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { if (!d.updated) throw new Error('empty'); return d; });
+function tagSeason(d) {
+  // προκριματικοί = ό,τι παίχτηκε πριν από την πρώτη αγωνιστική της league phase της σεζόν
+  const lp = d.matches.filter(m => /league/i.test(m.stage)).map(m => m.date), start = lp.length ? Math.min(...lp) - 864e5 : -Infinity;
+  for (const m of d.matches) { m.q = m.date < start; m.season = d.season; }
+  return d;
+}
+let loadId = 0;
+function load(c, s) {
+  const id = ++loadId; comp = c; season = s;
+  try { localStorage.setItem('comp', c); localStorage.setItem('season', s); } catch {}
+  document.querySelectorAll('#comps button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  document.querySelectorAll('#seasons button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  $('#title').innerHTML = `${esc(COMPS[c].toUpperCase())} <span class="accent">Stats</span>`;
+  document.title = `${COMPS[c]} ${s === 'all' ? '2024-27' : sLabel(s)} · Στατιστικά`;
+  D = null; $('#upd').textContent = 'Φόρτωση δεδομένων…'; clear();
+  const list = s === 'all' ? SEASONS : SEASONS.filter(x => x[0] === s);
+  // φορτώνονται πάντα και οι 3 σεζόν: οι διαιτητές στις εκτιμήσεις μετρούν όλο το ιστορικό τους
+  Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(tagSeason))).then(res => {
+    if (id !== loadId) return;
+    const all = res.map(r => r.status === 'fulfilled' ? r.value : null);
+    ALLM = all.filter(Boolean).flatMap(d => d.matches).filter(m => m.done);
+    POOL = ALLM.filter(m => m.ref);
+    const ok = all.filter((d, i) => d && (s === 'all' || SEASONS[i][0] === s));
+    if (!ok.length) { $('#upd').textContent = `Δεν υπάρχουν ακόμα δεδομένα για ${COMPS[c]} ${s === 'all' ? '' : sLabel(s)}. Τρέξε το GitHub Action «Ενημέρωση δεδομένων».`; return; }
+    T = Object.assign({}, ...ok.slice().reverse().map(d => d.teams || {}));
+    D = ok.length === 1 && s !== 'all' ? ok[0] : {multi: true, updated: ok[0].updated, season: ok.map(d => sLabel(d.season)).join(', '), standings: [], players: {}, matches: ok.flatMap(d => d.matches)};
+    const miss = list.length - ok.length;
+    draw(); $('#upd').textContent = `Σεζόν ${s === 'all' ? D.season : sLabel(D.season)} · τελευταία ενημέρωση ${new Date(D.updated).toLocaleString('el-GR', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}${miss ? ` · ${miss} σεζόν δεν έχουν κατέβει ακόμα` : ''}`;
+  });
+}
+// Από προεπιλογή μετράει μόνο η κύρια διοργάνωση, χωρίς προκριματικά.
+let withQ = false, POOL = [], ALLM = [];
+try { withQ = localStorage.getItem('withQ') === '1'; } catch {}
+$('#qBtn').onclick = () => { withQ = !withQ; try { localStorage.setItem('withQ', withQ ? '1' : '0'); } catch {} if (D) { $('#rDetail').innerHTML = ''; draw(); } };
+function draw() {
+  const hasQ = D.matches.some(m => m.q), ms = withQ ? D.matches : D.matches.filter(m => !m.q);
+  $('#qBtn').hidden = !hasQ; $('#qBtn').setAttribute('aria-pressed', withQ); $('#qBtn').textContent = withQ ? 'Με προκριματικά' : 'Χωρίς προκριματικά';
+  done = ms.filter(m => m.done); up = ms.filter(m => !m.done && m.date > Date.now() - 3 * 3600e3);
+  const g = done.reduce((a, m) => a + (m.hg ?? 0) + (m.ag ?? 0), 0), n = done.length || 1;
+  const avgT = k => { const v = done.map(m => tot(m, k)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  $('#kpis').innerHTML = [[done.length, 'αγώνες'], [fmt(g / n, 2), 'γκολ/αγώνα'], [pct(done.filter(m => m.hg + m.ag > 2.5).length / n), 'Over 2,5'],
+    [pct(done.filter(m => m.hg > 0 && m.ag > 0).length / n), 'BTTS'], [fmt(avgT('corners'), 1), 'κόρνερ/αγώνα'], [fmt(avgT('cards'), 2), 'κάρτες/αγώνα']]
+    .map(([v, l], i) => `<div class="pill ${['avg','','','','','gold'][i]}"><div class="k">${l}</div><div class="v">${esc(v)}</div></div>`).join('');
+  seg('tMode', 'tMode', [['avg','Μ.Ο. ανά αγώνα'],['sum','Σύνολο']], renderTeams);
+  seg('tSide', 'tSide', [['for','Υπέρ'],['against','Κατά'],['all','Σύνολο αγώνα']], renderTeams);
+  seg('tVenue', 'tVenue', [['all','Όλοι'],['home','Εντός'],['away','Εκτός']], renderTeams);
+  seg('mMarket', 'mMarket', Object.entries(MARKETS).map(([k, [l]]) => [k, l]), renderMarkets);
+  seg('mVenue', 'mVenue', [['all','Όλοι'],['home','Εντός'],['away','Εκτός']], renderMarkets);
+  $('#fTeam').innerHTML = '<option value="">Όλες οι ομάδες</option>' + teamIds().map(id => [id, team(id).name]).sort((a, b) => a[1].localeCompare(b[1], 'el')).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+  $('#fTeam').onchange = renderMatches;
+  renderUpcoming(); renderTeams(); renderMarkets(); renderRefs(); renderPlayers(); renderStandings(); renderMatches();
+}
+function syncTheme() {
+  const light = document.documentElement.dataset.theme === 'light';
+  $('#themeLabel').textContent = light ? 'DARK MODE' : 'LIGHT MODE'; $('#themeToggle').setAttribute('aria-pressed', light);
+}
+$('#themeToggle').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} syncTheme();
+};
+syncTheme();
+load(comp, season);
+}
+</script>
+</body>
+</html>
