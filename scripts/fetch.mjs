@@ -4,7 +4,7 @@
 // Οι προηγούμενες (data/ucl-2025-2026.json κ.λπ.) κατεβαίνουν μία φορά· με REFRESH_PAST=1 ξανακατεβαίνουν.
 // Για δοκιμή χωρίς API: MOCK_DIR=φάκελος με αποθηκευμένες απαντήσεις.
 
-import { writeFile, readFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, mkdir, readdir } from 'node:fs/promises';
 
 const BASE = 'https://api.sportmonks.com/v3/football';
 const TOKEN = process.env.SPORTMONKS_TOKEN;
@@ -195,3 +195,56 @@ for (const comp of COMPS) {
   }
 }
 if (tried && failed === tried) process.exit(1);
+
+// ΔΙΑΙΤΗΤΕΣ ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ → data/referees.json
+// Για κάθε διαιτητή που έχει σφυρίξει στα αρχεία μας: στατιστικά ανά σεζόν σε όλες τις διοργανώσεις
+// (εγχώριο πρωτάθλημα, κύπελλο, Champions / Europa / Conference League κ.λπ.), από το Sportmonks.
+const REF_TYPES = { 188: 'matches', 84: 'yellow', 83: 'red', 85: 'yr', 56: 'fouls', 47: 'pens' };
+const REF_SEASONS = new Set([...SEASONS, ...SEASONS.flatMap(n => n.split('/'))]); // 2026/2027 και 2026, 2027 (ημερολογιακές σεζόν)
+// Βγάζει έναν αριθμό από τις διάφορες μορφές value του Sportmonks ({total}, {count}, {all:{count}}, αριθμός)
+function total(v) {
+  if (v == null) return null;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') return isNaN(+v) ? null : +v;
+  for (const k of ['total', 'count', 'all', 'value', 'played']) if (k in v) { const r = total(v[k]); if (r != null) return r; }
+  return null;
+}
+async function refereeStats() {
+  const ids = new Map();
+  for (const f of await readdir(OUT_DIR)) {
+    if (!/^(ucl|uel)(-\d{4}-\d{4})?\.json$/.test(f)) continue;
+    const d = JSON.parse(await readFile(`${OUT_DIR}/${f}`, 'utf8'));
+    for (const m of d.matches || []) if (m.ref) ids.set(m.ref.id, m.ref.name);
+  }
+  console.log(`Διαιτητές για στατιστικά ανά διοργάνωση: ${ids.size}`);
+  const refs = {};
+  let shown = false, okN = 0;
+  for (const [id, name] of ids) {
+    try {
+      const { data } = await api(`/referees/${id}`, {
+        include: 'country;statistics.details;statistics.season.league',
+        filters: `refereeStatisticDetailTypes:${Object.keys(REF_TYPES).join(',')}`,
+      });
+      const rows = [];
+      for (const st of data.statistics || []) {
+        const se = st.season, lg = se?.league;
+        if (!se || !REF_SEASONS.has(se.name)) continue;
+        const r = { lg: lg?.id ?? null, league: lg?.name || `#${st.season_id}`, type: lg?.type || '', sub: lg?.sub_type || '', country: lg?.country_id ?? null, season: se.name };
+        for (const det of st.details || []) {
+          const key = REF_TYPES[det.type_id];
+          if (key) r[key] = total(det.value);
+          if (!shown && key) { console.log('Δείγμα τιμής Sportmonks:', key, JSON.stringify(det.value).slice(0, 300)); }
+        }
+        if (!shown && (st.details || []).length) shown = true;
+        if (r.matches) rows.push(r);
+      }
+      refs[id] = { name: data.common_name || data.display_name || data.name || name, country: data.country?.name || '', countryId: data.country_id ?? null, img: data.image_path || '', rows };
+      okN++;
+    } catch (e) { console.warn(`Διαιτητής ${id} (${name}): ${e.message}`); }
+  }
+  await writeFile(`${OUT_DIR}/referees.json`, JSON.stringify({ updated: new Date().toISOString(), seasons: [...REF_SEASONS], refs }));
+  console.log(`referees.json OK: ${okN}/${ids.size} διαιτητές, ${Object.values(refs).reduce((a, r) => a + r.rows.length, 0)} γραμμές διοργάνωσης-σεζόν.`);
+}
+if (!MOCK_DIR || process.env.MOCK_REFS) {
+  try { await refereeStats(); } catch (e) { console.error('Στατιστικά διαιτητών:', e.message); }
+}
