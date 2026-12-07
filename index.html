@@ -248,6 +248,16 @@ table.dt td.t{white-space:normal}
 .gall{margin-top:10px}.gall summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent);padding:6px 0}
 .gall .det{border:0;padding:6px 0 0;background:none}
 .gclose{margin-top:10px;background:none;border:1px solid var(--border);border-radius:999px;color:var(--text-dim);font-size:11.5px;font-weight:600;padding:6px 12px;cursor:pointer;min-height:34px}
+.lbox{border:1px solid rgba(124,156,255,.45);border-radius:var(--radius-md);background:linear-gradient(rgba(124,156,255,.08),rgba(124,156,255,0)),var(--surface-2);padding:10px 12px;margin-bottom:10px}
+.lbh{font-size:12px;color:var(--text-dim);margin-bottom:8px}.lbh b{font:700 10.5px "IBM Plex Mono",monospace;letter-spacing:.05em;color:#7c9cff}
+.lin{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:10px}
+.lin label{display:flex;flex-direction:column;gap:3px;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint)}
+.lin input{width:92px;min-height:40px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px "IBM Plex Mono",monospace;padding:6px 10px}
+.lin input:focus{outline:2px solid #7c9cff;outline-offset:1px}
+.lclr{min-height:40px;border-radius:9px;border:1px solid var(--border);background:none;color:var(--text-dim);font-size:12px;font-weight:600;padding:0 12px;cursor:pointer}
+.lres .kpis{gap:6px}.lres .note{margin-top:8px}
+.lnm{display:block;font:600 9px "IBM Plex Mono",monospace;margin-top:1px}.lnm.up{color:var(--accent)}.lnm.dn{color:var(--rose)}
+.bars .line.bk{border-top-color:#7c9cff}.bars .line.bk span{color:#7c9cff;border-color:#7c9cff;left:0;right:auto}
 .bars .line{position:absolute;left:0;right:0;border-top:2px dashed var(--gold);z-index:2;pointer-events:none}
 .bars .line span{position:absolute;right:0;bottom:2px;font:700 10px "IBM Plex Mono",monospace;color:var(--gold);background:var(--surface);border:1px solid var(--gold);border-radius:6px;padding:0 5px}
 .rtag{font:600 8.5px "IBM Plex Mono",monospace;color:var(--rose);border:1px solid rgba(255,111,149,.4);border-radius:999px;padding:1px 5px;vertical-align:1px}
@@ -550,32 +560,87 @@ function setVen(v) { VEN = v; try { localStorage.setItem('ven', v); } catch {} r
 $('#vSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setVen(b.dataset.v); };
 function setWin(v) { WIN = v; try { localStorage.setItem('win', v); } catch {} renderUpcoming(); }
 $('#wSeg').onclick = e => { const b = e.target.closest('[data-w]'); if (b) setWin(+b.dataset.w); };
-function series(id, k, n, against, venue) {
+function series(id, k, n, against, venue, total) {
   // οι μπάρες παίρνουν τους πιο πρόσφατους αγώνες από όλες τις σεζόν, ώστε το L10 να γεμίζει και με πέρσι
   const ms = ALLM.filter(m => (withQ || !m.q) && plays(m, id, venue)).sort((x, y) => x.date - y.date)
-    .map(m => { const s = m.h === id ? 0 : 1; return {id: m.id, v: val(m, k, against ? 1 - s : s), opp: s ? m.h : m.a, ha: s ? 'AW' : 'H', date: m.date, old: m.season !== SEASONS[0][0], sl: sLabel(m.season || '')}; })
+    .map(m => { const s = m.h === id ? 0 : 1; return {id: m.id, v: total ? tot(m, k) : val(m, k, against ? 1 - s : s), opp: s ? m.h : m.a, ha: s ? 'AW' : 'H', date: m.date, old: m.season !== SEASONS[0][0], sl: sLabel(m.season || '')}; })
     .filter(x => x.v != null);
   return n ? ms.slice(-n) : ms;
 }
-function bars(id, k, line, d, against, lbl, venue) {
-  const S = series(id, k, WIN, against, venue), t = team(id);
+function bars(id, k, line, d, against, lbl, venue, bk, total) {
+  const S = series(id, k, WIN, against, venue, total), t = team(id), ref = bk ?? line;
   const who = `<span class="tm">${avatar(t)}<span>${esc(t.name)} <span class="what ${against ? 'ag' : ''}">${esc(lbl)}</span>${venue ? ` <span class="vtag">${venue === 'home' ? 'ΕΝΤΟΣ' : 'ΕΚΤΟΣ'}</span>` : ''}</span></span>`;
   if (!S.length) return `<div class="chart"><div class="ch">${who}</div><p class="empty">Χωρίς αγώνες ακόμα</p></div>`;
-  const max = Math.max(line || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = line == null ? 0 : S.filter(x => x.v > line).length;
-  return `<div class="chart"><div class="ch">${who}<span class="hit">OVER ${line == null ? '–' : fmt(line, d)} · <b>${hits}/${S.length}</b></span></div>
-  <div class="bars">${line == null ? '' : `<div class="line" style="bottom:${line / max * 100}%"><span>${fmt(line, d)}</span></div>`}${S.map(x =>
-    `<div class="b ${line != null && x.v > line ? 'up' : 'dn'}${x.old ? ' old' : ''}" data-m="${x.id}" role="button" tabindex="0" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'H' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><span class="op">${avatar(team(x.opp))}<span class="nm">${esc(team(x.opp).short)}</span><span class="ha ${x.ha === 'H' ? 'hh' : 'aw'}">${x.ha}</span></span></div>`).join('')}</div></div>`;
+  const max = Math.max(line || 0, bk || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = ref == null ? 0 : S.filter(x => x.v > ref).length;
+  const ln = (v, cls, lab) => v == null ? '' : `<div class="line ${cls}" style="bottom:${v / max * 100}%"><span>${lab}${fmt(v, d)}</span></div>`;
+  return `<div class="chart"><div class="ch">${who}<span class="hit">${bk != null ? 'LINE' : 'OVER'} ${ref == null ? '–' : fmt(ref, d)} · <b>${hits}/${S.length}</b></span></div>
+  <div class="bars">${ln(line, '', bk != null ? 'ΕΚΤ ' : '')}${ln(bk, 'bk', 'LINE ')}${S.map(x =>
+    `<div class="b ${ref != null && x.v > ref ? 'up' : 'dn'}${x.old ? ' old' : ''}" data-m="${x.id}" role="button" tabindex="0" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'H' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><span class="op">${avatar(team(x.opp))}<span class="nm">${esc(team(x.opp).short)}</span><span class="ha ${x.ha === 'H' ? 'hh' : 'aw'}">${x.ha}</span></span></div>`).join('')}</div></div>`;
 }
-// side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = και τα δύο ζευγάρια
+// LINES ΕΤΑΙΡΕΙΑΣ: ο χρήστης γράφει line + αποδόσεις, τα κρατάει ο browser του (localStorage)
+let LINES = {};
+try { LINES = JSON.parse(localStorage.getItem('lines') || '{}'); } catch {}
+const lkey = (mid, k, side) => `${mid}:${k}:${side}`;
+const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
+function saveLine(key, o) {
+  if (o.line == null && o.over == null && o.under == null) delete LINES[key]; else LINES[key] = {...o, t: Date.now()};
+  try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
+}
+// Poisson με μέσο όρο την εκτίμηση: πιθανότητες over / under / ισοπαλίας (push) για τη γραμμή
+function poisson(lam, line) {
+  if (lam == null || line == null || lam <= 0) return null;
+  let p = Math.exp(-lam), cdf = 0, push = 0;
+  const fl = Math.floor(line), isInt = Number.isInteger(line);
+  for (let i = 0; i <= fl; i++) { if (i > 0) p *= lam / i; if (isInt && i === fl) push = p; else cdf += p; }
+  const under = cdf, over = Math.max(0, 1 - cdf - push);
+  return {over, under, push};
+}
+function lineBox(m, k, side, E) {
+  const [, l, d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
+  const who = side === 't' ? 'Σύνολο αγώνα' : team(side === 'h' ? m.h : m.a).name;
+  const L = LINES[lkey(m.id, k, side)] || {};
+  const v = x => x == null ? '' : String(x).replace('.', ',');
+  return `<div class="lbox" data-key="${esc(lkey(m.id, k, side))}" data-k="${k}" data-side="${side}">
+    <div class="lbh"><b>LINE ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · ${esc(who)} <span class="mut">· εκτίμηση ${fmt(est, d)}</span></div>
+    <div class="lin"><label>Line<input inputmode="decimal" autocomplete="off" data-f="line" value="${esc(v(L.line))}" placeholder="π.χ. 9,5"></label>
+      <label>Over<input inputmode="decimal" autocomplete="off" data-f="over" value="${esc(v(L.over))}" placeholder="1,85"></label>
+      <label>Under<input inputmode="decimal" autocomplete="off" data-f="under" value="${esc(v(L.under))}" placeholder="1,95"></label>
+      <button type="button" class="lclr">Καθάρισμα</button></div>
+    <div class="lres">${lineRes(m, k, side, E)}</div></div>`;
+}
+function lineRes(m, k, side, E) {
+  const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
+  const L = LINES[lkey(m.id, k, side)];
+  if (!L || L.line == null) return '<p class="note" style="margin:0">Γράψε το line της εταιρείας (και αν θες τις αποδόσεις) για σύγκριση με την εκτίμηση και τα τελευταία ματς.</p>';
+  const P = poisson(est, L.line), diff = est == null ? null : est - L.line;
+  // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
+  const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
+  const hist = side === 't' ? [...series(m.h, k, WIN, false, ven(m.h), true), ...series(m.a, k, WIN, false, ven(m.a), true)]
+    : [...series(side === 'h' ? m.h : m.a, k, WIN, false, ven(side === 'h' ? m.h : m.a)), ...series(side === 'h' ? m.a : m.h, k, WIN, true, ven(side === 'h' ? m.a : m.h))];
+  const hO = hist.filter(x => x.v > L.line).length, hU = hist.filter(x => x.v < L.line).length;
+  const fair = p => p > 0 ? fmt((1 - (P?.push || 0)) / p, 2) : '–';
+  const ev = (odds, p) => odds == null || !P ? null : p * odds + P.push - 1;
+  const evO = ev(L.over, P?.over), evU = ev(L.under, P?.under);
+  const tile = (kk, vv, cls = '') => `<div class="pill ${cls}"><div class="k">${kk}</div><div class="v">${vv}</div></div>`;
+  const evTile = (lab, x) => x == null ? '' : tile(lab, `${x > 0 ? '+' : ''}${Math.round(x * 100)}%`, x > 0 ? '' : 'neg');
+  return `<div class="kpis">${tile('Απόσταση', diff == null ? '–' : `${diff > 0 ? '+' : ''}${fmt(diff, d)}`, diff > 0 ? '' : 'neg')}
+    ${tile('Πιθαν. Over', P ? pct(P.over) : '–', 'avg')}${tile('Δίκαιη Over', P ? fair(P.over) : '–', 'avg')}${tile('Δίκαιη Under', P ? fair(P.under) : '–', 'avg')}
+    ${tile('Ιστορικό Over', hist.length ? `${hO}/${hist.length}` : '–', 'gold')}${tile('Ιστορικό Under', hist.length ? `${hU}/${hist.length}` : '–', 'gold')}
+    ${evTile('Value Over', evO)}${evTile('Value Under', evU)}</div>
+    <p class="note">Πιθανότητες από κατανομή Poisson με μέσο όρο την εκτίμηση. Value = απόδοση × πιθανότητα − 1 (θετικό = η απόδοση είναι πάνω από τη δίκαιη). Το μοντέλο δεν ξέρει ενδεκάδες, τραυματισμούς ή κίνητρο: δες το value ως ένδειξη και διάβαζέ το μαζί με το ιστορικό. Το ιστορικό μετράει ${side === 't' ? 'τα συνολικά νούμερα στα ματς και των δύο ομάδων' : 'ό,τι έκανε η ομάδα και ό,τι δέχτηκε ο αντίπαλος'}.</p>`;
+}
+// side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = σύνολο αγώνα στα ματς κάθε ομάδας
 function charts(m, k, E, side = 'h') {
   const [, l, d] = EST.find(x => x[0] === k), e = E[k], L = l.toLowerCase();
   const [fw, ag] = {goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
     corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
-  const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk))}${bars(def, k, line, d, true, `· ${ag}`, ven(def))}</div>`;
-  const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? pair(m.h, m.a, e.h) + pair(m.a, m.h, e.a) : pair(m.h, m.a, e.h);
+  const bk = LINES[lkey(m.id, k, side)]?.line ?? null;
+  const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk), bk)}${bars(def, k, line, d, true, `· ${ag}`, ven(def), bk)}</div>`;
+  const totals = () => `<div class="charts">${bars(m.h, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.h), bk, true)}${bars(m.a, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.a), bk, true)}</div>`;
+  const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? totals() : pair(m.h, m.a, e.h);
   return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (H εντός, AW εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div></div>
-  ${body}<div class="mdet"></div>`;
+  ${lineBox(m, k, side, E)}<div class="cbody">${body}</div><div class="mdet"></div>`;
 }
 // Πατώντας μια μπάρα: σκορ, λεπτά γκολ, κόκκινες και όλα τα στατιστικά του αγώνα
 const EVL = {g: ['ΓΚΟΛ', 'goal'], p: ['ΓΚΟΛ (ΠΕΝ.)', 'goal'], og: ['ΑΥΤΟΓΚΟΛ', 'goal'], r: ['ΚΟΚΚΙΝΗ', 'red'], yr: ['2Η ΚΙΤΡΙΝΗ', 'red']};
@@ -610,6 +675,25 @@ $('#upList').addEventListener('click', e => {
   blk.querySelectorAll('.est [data-k]').forEach(x => { x.classList.toggle('sel', x.dataset.k === sel.k); x.classList.toggle('on', x.dataset.k === sel.k && x.dataset.side === sel.side && !x.classList.contains('el')); });
   blk.querySelector('.chartw').innerHTML = charts(m, sel.k, estimate(m), sel.side);
 });
+$('#upList').addEventListener('input', e => {
+  const box = e.target.closest('.lbox'); if (!box) return;
+  const get = f => num(box.querySelector(`[data-f="${f}"]`).value);
+  updLine(box, {line: get('line'), over: get('over'), under: get('under')});
+});
+function updLine(box, o) {
+  saveLine(box.dataset.key, o);
+  const card = box.closest('.card'), blk = box.closest('.blk'), id = card.querySelector('.mrow').dataset.id, m = D.matches.find(x => x.id == id);
+  const E = estimate(m), k = box.dataset.k, side = box.dataset.side, [, , d] = EST.find(x => x[0] === k), e = E[k];
+  box.querySelector('.lres').innerHTML = lineRes(m, k, side, E);
+  const tmp = document.createElement('div'); tmp.innerHTML = charts(m, k, E, side);
+  blk.querySelector('.cbody').innerHTML = tmp.querySelector('.cbody').innerHTML;
+  const cell = blk.querySelector(`.est .ev[data-k="${k}"][data-side="${side}"]`);
+  if (cell) cell.innerHTML = cellHTML(m.id, k, side, side === 'h' ? e.h : side === 'a' ? e.a : e.t, d);
+}
+$('#upList').addEventListener('click', e => {
+  const b = e.target.closest('.lclr'); if (!b) return;
+  const box = b.closest('.lbox'); box.querySelectorAll('input').forEach(i => i.value = ''); updLine(box, {line: null, over: null, under: null});
+});
 $('#upList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.est [data-k], .bars .b')) e.target.click(); });
 // Διαιτητής: όλα τα νούμερα από τους τελευταίους N αγώνες του (L5/L10/L15/ΟΛΟΙ), από όλες τις σεζόν
 // Διαιτητής: πάντα όλα τα ευρωπαϊκά του ματς των 3 σεζόν (Champions + Europa, και προκριματικά), όχι L5/L10
@@ -627,9 +711,15 @@ function refCompRows(id) {
   return `<div class="subh rsub">ΚΑΡΤΕΣ/ΑΓ ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ · 3 ΣΕΖΟΝ</div><table class="dt rct"><tbody>${row(`${esc(C.dom?.name || '')} <span class="mut">εγχ.</span>`, C.dom)}${row('Champions', C.ucl)}${row('Europa', C.uel)}${row('Conference', C.uecl)}${
     dif == null ? '' : `<tr><td class="t">Ευρώπη − εγχ.</td><td class="num"><span class="dif ${dif > 0 ? 'up' : 'dn'}">${dif > 0 ? '+' : ''}${fmt(dif, 2)}</span></td></tr>`}</tbody></table>`;
 }
-function estRows(E, keys, sel) {
+function cellHTML(mid, k, sd, v, d) {
+  const L = LINES[lkey(mid, k, sd)];
+  if (!L || L.line == null || v == null) return fmt(v, d);
+  const up = v > L.line;
+  return `${fmt(v, d)}<small class="lnm ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} L ${fmt(L.line, 1)}</small>`;
+}
+function estRows(E, keys, sel, mid) {
   return keys.map(([k, l, d]) => { const e = E[k], c = (sd, cls) => `data-k="${k}" data-side="${sd}" class="${k === sel.k ? 'sel ' : ''}${k === sel.k && sd === sel.side && cls !== 'el' ? 'on ' : ''}${cls}"`;
-    return `<div ${c('h', 'el')} role="button" tabindex="0">${esc(l)}</div><div ${c('h', 'ev')} role="button" tabindex="0">${fmt(e.h, d)}</div><div ${c('t', 'ev tot')} role="button" tabindex="0">${fmt(e.t, d)}</div><div ${c('a', 'ev')} role="button" tabindex="0">${fmt(e.a, d)}</div>`; }).join('');
+    return `<div ${c('h', 'el')} role="button" tabindex="0">${esc(l)}</div><div ${c('h', 'ev')} role="button" tabindex="0">${cellHTML(mid, k, 'h', e.h, d)}</div><div ${c('t', 'ev tot')} role="button" tabindex="0">${cellHTML(mid, k, 't', e.t, d)}</div><div ${c('a', 'ev')} role="button" tabindex="0">${cellHTML(mid, k, 'a', e.a, d)}</div>`; }).join('');
 }
 const estHead = (th, ta) => `<div class="eh"></div><div class="eh">${esc(th.short)}</div><div class="eh tot">ΣΥΝΟΛΟ</div><div class="eh">${esc(ta.short)}</div>`;
 function renderUpcoming() {
@@ -657,10 +747,10 @@ function renderUpcoming() {
         ['Over 3,5', pct(R.o35)], ['Over 4,5', pct(R.o45)], ['Φάουλ/αγ', fmt(R.fouls, 1)], ['Πέναλτι', R.pens]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${refCompRows(m.ref.id)}`;
     const formula = m.ref && R && R.n ? `33% ${esc(m.ref.name)} · 33% ${esc(th.short)} · 33% ${esc(ta.short)}` : `50% ${esc(th.short)} · 50% ${esc(ta.short)}`;
     return `<div class="card">${mRow(m)}
-      <div class="blk" data-b="main"><div class="est">${estHead(th, ta)}${estRows(E, MAIN, s1)}</div><div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>
+      <div class="blk" data-b="main"><div class="est">${estHead(th, ta)}${estRows(E, MAIN, s1, m.id)}</div><div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>
       <div class="blk disc" data-b="disc"><div class="dh">ΚΑΡΤΕΣ &amp; ΦΑΟΥΛ</div>
         <div class="dgrid"><div class="dp"><div class="dk">Ομάδες</div>${teamsTbl}</div><div class="dp"><div class="dk">Διαιτητής</div>${refTbl}</div>
-        <div class="dp"><div class="dk">Η εκτίμησή μας</div><div class="est">${estHead(th, ta)}${estRows(E, DISC, s2)}</div><p class="note">${formula}</p></div></div>
+        <div class="dp"><div class="dk">Η εκτίμησή μας</div><div class="est">${estHead(th, ta)}${estRows(E, DISC, s2, m.id)}</div><p class="note">${formula}</p></div></div>
         <div class="chartw" data-mid="${m.id}">${charts(m, s2.k, E, s2.side)}</div></div></div>`;
   }).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
 }
