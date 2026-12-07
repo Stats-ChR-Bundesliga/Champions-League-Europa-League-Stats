@@ -212,6 +212,7 @@ table.dt td.t{white-space:normal}
 .chartw{margin:0 16px 14px}
 .chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-faint);margin-bottom:8px}
 .chead b{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.cctl{display:flex;flex-wrap:wrap;gap:6px}
 .wseg button{padding:4px 10px;min-height:28px;font-size:11px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
 .chart{border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 10px 6px;background:var(--surface-2)}
@@ -275,6 +276,7 @@ const STATS = [
   ['goals','Γκολ'],['assists','Ασίστ'],['shots','Σουτ'],['sot','Στο τέρμα'],['corners','Κόρνερ'],['tackles','Τάκλιν'],
   ['goalKicks','Άουτ (goal kick)'],['freeKicks','Ελεύθερα'],['throwIns','Πλάγια'],['fouls','Φάουλ'],['offsides','Οφσάιντ'],
   ['passes','Πάσες'],['yellow','Κίτρινες'],['red','Κόκκινες'],['cards','Κάρτες']];
+const AGG = [...STATS, ['possession', 'Κατοχή %']];
 const MARKETS = {goals:['Γκολ',[0.5,1.5,2.5,3.5,4.5]],corners:['Κόρνερ',[7.5,8.5,9.5,10.5,11.5]],cards:['Κάρτες',[2.5,3.5,4.5,5.5,6.5]],sot:['Σουτ στο τέρμα',[6.5,7.5,8.5,9.5,10.5]],shots:['Σουτ',[20.5,22.5,24.5,26.5,28.5]],fouls:['Φάουλ',[20.5,22.5,24.5,26.5]],offsides:['Οφσάιντ',[2.5,3.5,4.5]]};
 let D, T, done = [], up = [];
 const ZERO = new Set(['yellow','red','yellowRed','penalties','assists','offsides','saves','blocked']);
@@ -300,7 +302,7 @@ const tot = (m, k) => { const a = val(m, k, 0), b = val(m, k, 1); return a == nu
 function agg(tid, venue) {
   const ms = done.filter(m => (venue !== 'away' && m.h === tid) || (venue !== 'home' && m.a === tid));
   const r = {n: ms.length};
-  for (const [k] of STATS) {
+  for (const [k] of AGG) {
     let f = 0, a = 0, c = 0;
     for (const m of ms) { const s = m.h === tid ? 0 : 1, x = val(m, k, s), y = val(m, k, 1 - s); if (x == null || y == null) continue; f += x; a += y; c++; }
     r[k] = {f, a, c};
@@ -343,9 +345,9 @@ function sortable(tblId, rows, cols, def) {
 function teamIds() { return Object.keys(T).map(Number).filter(id => done.some(m => m.h === id || m.a === id) || up.some(m => m.h === id || m.a === id)); }
 
 function renderTeams() {
-  const rows = teamIds().map(id => { const a = agg(id, st.tVenue), r = {team: team(id).name, id, n: a.n}; for (const [k] of STATS) r[k] = cell(a[k], st.tMode, st.tSide); return r; });
+  const rows = teamIds().map(id => { const a = agg(id, st.tVenue), r = {team: team(id).name, id, n: a.n, poss: cell(a.possession, 'avg', 'for')}; for (const [k] of STATS) r[k] = cell(a[k], st.tMode, st.tSide); return r; });
   const d = st.tMode === 'avg' ? 2 : 0, bad = st.tSide === 'against';
-  sortable('tTable', rows, [{k:'team', l:'Ομάδα', t:1, html: r => tm(r.id)}, {k:'n', l:'Αγ'}, ...STATS.map(([k, l]) => ({k, l, heat: bad ? 'bad' : 1, f: v => fmt(v, d)}))], 'goals');
+  sortable('tTable', rows, [{k:'team', l:'Ομάδα', t:1, html: r => tm(r.id)}, {k:'n', l:'Αγ'}, {k:'poss', l:'Κατοχή %', heat: 1, f: v => fmt(v, 1)}, ...STATS.map(([k, l]) => ({k, l, heat: bad ? 'bad' : 1, f: v => fmt(v, d)}))], 'goals');
   $('#tNote').textContent = st.tSide === 'for' ? '«Υπέρ»: ό,τι έκανε η ομάδα. Φάουλ = φάουλ που έκανε. Ελεύθερα = ελεύθερα χτυπήματα που κέρδισε.' : st.tSide === 'against' ? '«Κατά»: ό,τι έκαναν οι αντίπαλοι απέναντί της.' : '«Σύνολο»: και οι δύο ομάδες μαζί στους αγώνες της.';
 }
 
@@ -481,7 +483,7 @@ function mRow(m) {
   return `<div class="mrow" data-id="${m.id}"><time>${esc(dt(m.date))}</time><div class="h">${tm(m.h)}</div><div class="sc">${m.done ? `${esc(m.hg)} - ${esc(m.ag)}` : '<span class="vs">vs</span>'}</div><div>${tm(m.a)}</div></div>`;
 }
 function matchDetail(m) {
-  if (m.done) return `<div class="det">${cmpRows(STATS.map(([k, l]) => [l, val(m, k, 0), val(m, k, 1), 0]).filter(r => r[1] != null || r[2] != null))}${m.ref ? `<p class="note">Διαιτητής: ${esc(m.ref.name)}</p>` : ''}</div>`;
+  if (m.done) return `<div class="det">${cmpRows([['possession', 'Κατοχή %'], ...STATS].map(([k, l]) => [l, val(m, k, 0), val(m, k, 1), 0]).filter(r => r[1] != null || r[2] != null))}${m.ref ? `<p class="note">Διαιτητής: ${esc(m.ref.name)}</p>` : ''}</div>`;
   const H = agg(m.h, 'home'), A = agg(m.a, 'away'), Ha = agg(m.h, 'all'), Aa = agg(m.a, 'all');
   const pick = (x, y, k) => x[k].c >= 2 ? x : y;
   const rows = STATS.map(([k, l]) => [l, cell(pick(H, Ha, k)[k], 'avg', 'for'), cell(pick(A, Aa, k)[k], 'avg', 'for'), 2]);
@@ -509,7 +511,7 @@ function renderMatches() {
 // Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα + 50% ό,τι δέχεται ο αντίπαλος.
 // Κάρτες & φάουλ (σύνολο αγώνα): 1/3 διαιτητής (όλες οι σεζόν) + 1/3 αγώνες γηπεδούχου + 1/3 αγώνες φιλοξενούμενου,
 // και μοιράζονται στις ομάδες με την αναλογία της πρώτης μεθόδου.
-const EST = [['goals','Γκολ',2],['shots','Σουτ',1],['sot','Σουτ στο τέρμα',1],['corners','Κόρνερ',1],['cards','Κάρτες',2],['fouls','Φάουλ',1],
+const EST = [['possession','Κατοχή %',0],['goals','Γκολ',2],['shots','Σουτ',1],['sot','Σουτ στο τέρμα',1],['corners','Κόρνερ',1],['cards','Κάρτες',2],['fouls','Φάουλ',1],
   ['offsides','Οφσάιντ',1],['tackles','Τάκλιν',1],['throwIns','Πλάγια',1],['goalKicks','Άουτ (goal kick)',1],['freeKicks','Ελεύθερα',1]];
 const REF_STATS = new Set(['cards','fouls']);
 const mean = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
@@ -522,7 +524,7 @@ function lastN(id, venue) {
 }
 function side(id, venue) {
   const ms = lastN(id, venue), r = {};
-  for (const [k] of STATS) {
+  for (const [k] of AGG) {
     let f = 0, a = 0, c = 0;
     for (const m of ms) { const s = m.h === id ? 0 : 1, x = val(m, k, s), y = val(m, k, 1 - s); if (x == null || y == null) continue; f += x; a += y; c++; }
     r[k] = {f, a, c};
@@ -546,6 +548,7 @@ function estimate(m) {
       if (t2 != null) { const sh = eh != null && ea != null && eh + ea > 0 ? eh / (eh + ea) : .5; total = t2; eh = t2 * sh; ea = t2 * (1 - sh); }
       parts = {th, ta, r};
     }
+    if (k === 'possession' && eh != null && ea != null && eh + ea > 0) { const sum = eh + ea; eh = eh / sum * 100; ea = 100 - eh; total = null; }
     out[k] = {h: eh, a: ea, t: total, parts, n: Math.min(h?.c || 0, a?.c || 0)};
   }
   return out;
@@ -556,9 +559,17 @@ const WINS = [[5,'L5'],[10,'L10'],[15,'L15'],[0,'ΟΛΟΙ']];
 try { const w = +localStorage.getItem('win'); if (WINS.some(x => x[0] === w) && localStorage.getItem('win') !== null) WIN = w; } catch {}
 let VEN = 'all';
 try { if (localStorage.getItem('ven') === 'split') VEN = 'split'; } catch {}
-function setVen(v) { VEN = v; try { localStorage.setItem('ven', v); } catch {} renderUpcoming(); }
+// ξαναζωγραφίζει κρατώντας τον αγώνα που πάτησες στο ίδιο σημείο της οθόνης
+function keepPlace(el, fn) {
+  const card = el?.closest?.('.card'), id = card?.querySelector('.mrow')?.dataset.id, top = card?.getBoundingClientRect().top;
+  fn();
+  if (id == null) return;
+  const nc = document.querySelector(`#upList .mrow[data-id="${id}"]`)?.closest('.card');
+  if (nc) window.scrollBy(0, nc.getBoundingClientRect().top - top);
+}
+function setVen(v, el) { VEN = v; try { localStorage.setItem('ven', v); } catch {} keepPlace(el, renderUpcoming); }
 $('#vSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setVen(b.dataset.v); };
-function setWin(v) { WIN = v; try { localStorage.setItem('win', v); } catch {} renderUpcoming(); }
+function setWin(v, el) { WIN = v; try { localStorage.setItem('win', v); } catch {} keepPlace(el, renderUpcoming); }
 $('#wSeg').onclick = e => { const b = e.target.closest('[data-w]'); if (b) setWin(+b.dataset.w); };
 function series(id, k, n, against, venue, total) {
   // οι μπάρες παίρνουν τους πιο πρόσφατους αγώνες από όλες τις σεζόν, ώστε το L10 να γεμίζει και με πέρσι
@@ -632,14 +643,14 @@ function lineRes(m, k, side, E) {
 // side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = σύνολο αγώνα στα ματς κάθε ομάδας
 function charts(m, k, E, side = 'h') {
   const [, l, d] = EST.find(x => x[0] === k), e = E[k], L = l.toLowerCase();
-  const [fw, ag] = {goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
+  const [fw, ag] = {possession: ['κατοχή της (%)', 'κατοχή των αντιπάλων της (%)'], goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
     corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const bk = LINES[lkey(m.id, k, side)]?.line ?? null;
   const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk), bk)}${bars(def, k, line, d, true, `· ${ag}`, ven(def), bk)}</div>`;
   const totals = () => `<div class="charts">${bars(m.h, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.h), bk, true)}${bars(m.a, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.a), bk, true)}</div>`;
   const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? totals() : pair(m.h, m.a, e.h);
-  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (H εντός, AW εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div></div>
+  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (H εντός, AW εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="cctl"><div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div><div class="seg wseg">${[['all', 'ΟΛΑ'], ['split', 'ΕΝΤΟΣ / ΕΚΤΟΣ']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VEN === v}">${t}</button>`).join('')}</div></div></div>
   ${lineBox(m, k, side, E)}<div class="cbody">${body}</div><div class="mdet"></div>`;
 }
 // Πατώντας μια μπάρα: σκορ, λεπτά γκολ, κόκκινες και όλα τα στατιστικά του αγώνα
@@ -658,7 +669,9 @@ function gameCard(m) {
 }
 $('#upList').addEventListener('click', e => {
   const w = e.target.closest('[data-w]');
-  if (w) { setWin(+w.dataset.w); return; }
+  if (w) { setWin(+w.dataset.w, w); return; }
+  const vb = e.target.closest('[data-v]');
+  if (vb) { setVen(vb.dataset.v, vb); return; }
   if (e.target.closest('.gclose')) { const box = e.target.closest('.mdet'); box.innerHTML = ''; box.closest('.chartw').querySelectorAll('.b.act').forEach(x => x.classList.remove('act')); return; }
   const b = e.target.closest('.bars .b[data-m]');
   if (b) {
