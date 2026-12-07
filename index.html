@@ -131,7 +131,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
 </style>
 <main id="main">
-  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος (εντός/εκτός όταν υπάρχουν 3+ αγώνες). Κάρτες &amp; φάουλ: 33% διαιτητής (και οι 3 σεζόν), 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα στα ονόματα των ομάδων για τους αναλυτικούς μέσους όρους.</p><div id="upList"></div></section>
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Πάτα το νούμερο μιας ομάδας για μπάρες: ό,τι κάνει αυτή και ό,τι δέχεται ο αντίπαλος, αγώνα-αγώνα (το ΣΥΝΟΛΟ δείχνει και τα δύο ζευγάρια). Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος (εντός/εκτός όταν υπάρχουν 3+ αγώνες). Κάρτες &amp; φάουλ: 33% διαιτητής (και οι 3 σεζόν), 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα στα ονόματα των ομάδων για τους αναλυτικούς μέσους όρους.</p><div id="upList"></div></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
     <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
     <div class="box scroll"><table id="tTable"></table></div><p class="note" id="tNote"></p></section>
@@ -181,6 +181,8 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .est .ev{font:600 13px "IBM Plex Mono",monospace;text-align:center;color:var(--text)}
 .est .tot{background:var(--accent-soft);color:var(--accent)}.est .eh.tot{color:var(--accent)}
 .est [data-k]{cursor:pointer}.est .sel{box-shadow:inset 0 0 0 999px rgba(18,230,173,.08)}.est .el.sel{color:var(--accent);box-shadow:inset 3px 0 var(--accent),inset 0 0 0 999px rgba(18,230,173,.08)}
+.est .ev.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.what{font-weight:500;color:var(--accent);font-size:11.5px}.what.ag{color:var(--rose)}
 .est [data-k]:hover{background:var(--surface-3)}
 .chartw{margin:0 16px 14px}
 .chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-faint);margin-bottom:8px}
@@ -436,48 +438,54 @@ function estimate(m) {
 }
 // Μπάρες: οι τελευταίοι αγώνες κάθε ομάδας στο στατιστικό που διάλεξες, με γραμμή την εκτίμηση.
 const SEL = {}; let WIN = 10;
-function series(id, k, n) {
+function series(id, k, n, against) {
   // οι μπάρες παίρνουν τους πιο πρόσφατους αγώνες από όλες τις σεζόν, ώστε το L10 να γεμίζει και με πέρσι
   const ms = ALLM.filter(m => (withQ || !m.q) && (m.h === id || m.a === id)).sort((x, y) => x.date - y.date)
-    .map(m => { const s = m.h === id ? 0 : 1; return {v: val(m, k, s), opp: s ? m.h : m.a, ha: s ? 'Ε' : 'Γ', date: m.date, old: m.season !== SEASONS[0][0], sl: sLabel(m.season || '')}; })
+    .map(m => { const s = m.h === id ? 0 : 1; return {v: val(m, k, against ? 1 - s : s), opp: s ? m.h : m.a, ha: s ? 'Ε' : 'Γ', date: m.date, old: m.season !== SEASONS[0][0], sl: sLabel(m.season || '')}; })
     .filter(x => x.v != null);
   return n ? ms.slice(-n) : ms;
 }
-function bars(id, k, line, d) {
-  const S = series(id, k, WIN), t = team(id);
-  if (!S.length) return `<div class="chart"><div class="ch"><span class="tm">${avatar(t)}<span>${esc(t.name)}</span></span></div><p class="empty">Χωρίς αγώνες ακόμα</p></div>`;
+function bars(id, k, line, d, against, lbl) {
+  const S = series(id, k, WIN, against), t = team(id);
+  const who = `<span class="tm">${avatar(t)}<span>${esc(t.name)} <span class="what ${against ? 'ag' : ''}">${esc(lbl)}</span></span></span>`;
+  if (!S.length) return `<div class="chart"><div class="ch">${who}</div><p class="empty">Χωρίς αγώνες ακόμα</p></div>`;
   const max = Math.max(line || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = line == null ? 0 : S.filter(x => x.v > line).length;
-  return `<div class="chart"><div class="ch"><span class="tm">${avatar(t)}<span>${esc(t.name)}</span></span><span class="hit">OVER ${line == null ? '–' : fmt(line, d)} · <b>${hits}/${S.length}</b></span></div>
+  return `<div class="chart"><div class="ch">${who}<span class="hit">OVER ${line == null ? '–' : fmt(line, d)} · <b>${hits}/${S.length}</b></span></div>
   <div class="bars">${line == null ? '' : `<div class="line" style="bottom:${line / max * 100}%"><span>${fmt(line, d)}</span></div>`}${S.map(x =>
     `<div class="b ${line != null && x.v > line ? 'up' : 'dn'}${x.old ? ' old' : ''}" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'Γ' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><small>${esc(team(x.opp).short)}<br>${x.ha}</small></div>`).join('')}</div></div>`;
 }
-function charts(m, k, E) {
-  const [, l, d] = EST.find(x => x[0] === k), e = E[k];
-  return `<div class="chead"><b>${esc(l)}</b> · τελευταίοι αγώνες κάθε ομάδας (Γ εντός, Ε εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="seg wseg">${[[5,'L5'],[10,'L10'],[0,'ΟΛΟΙ']].map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div></div>
-  <div class="charts">${bars(m.h, k, e.h, d)}${bars(m.a, k, e.a, d)}</div>`;
+// side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = και τα δύο ζευγάρια
+function charts(m, k, E, side = 'h') {
+  const [, l, d] = EST.find(x => x[0] === k), e = E[k], L = l.toLowerCase();
+  const [fw, ag] = {goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
+    corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
+  const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`)}${bars(def, k, line, d, true, `· ${ag}`)}</div>`;
+  const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? pair(m.h, m.a, e.h) + pair(m.a, m.h, e.a) : pair(m.h, m.a, e.h);
+  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (Γ εντός, Ε εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="seg wseg">${[[5,'L5'],[10,'L10'],[0,'ΟΛΟΙ']].map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div></div>
+  ${body}`;
 }
 $('#upList').addEventListener('click', e => {
   const w = e.target.closest('[data-w]');
   if (w) { WIN = +w.dataset.w; renderUpcoming(); return; }
   const c = e.target.closest('.est [data-k]'); if (!c) return;
   const card = c.closest('.card'), id = card.querySelector('.mrow').dataset.id, m = D.matches.find(x => x.id == id);
-  SEL[id] = c.dataset.k;
-  card.querySelectorAll('.est [data-k]').forEach(x => x.classList.toggle('sel', x.dataset.k === c.dataset.k));
-  card.querySelector('.chartw').innerHTML = charts(m, c.dataset.k, estimate(m));
+  const sel = SEL[id] = {k: c.dataset.k, side: c.dataset.side};
+  card.querySelectorAll('.est [data-k]').forEach(x => { x.classList.toggle('sel', x.dataset.k === sel.k); x.classList.toggle('on', x.dataset.k === sel.k && x.dataset.side === sel.side && !x.classList.contains('el')); });
+  card.querySelector('.chartw').innerHTML = charts(m, sel.k, estimate(m), sel.side);
 });
 $('#upList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.est [data-k]')) e.target.click(); });
 function renderUpcoming() {
   const next = up.slice(0, 30);
   $('#upList').innerHTML = next.map(m => {
     const E = estimate(m), th = team(m.h), ta = team(m.a);
-    const sel = SEL[m.id] || 'shots';
-    const rows = EST.map(([k, l, d]) => { const e = E[k], c = `data-k="${k}" class="${k === sel ? 'sel ' : ''}`;
-      return `<div ${c}el" role="button" tabindex="0">${esc(l)}${REF_STATS.has(k) && m.ref ? ' <span class="rtag">+ ΔΙΑΙΤ.</span>' : ''}</div><div ${c}ev">${fmt(e.h, d)}</div><div ${c}ev tot">${fmt(e.t, d)}</div><div ${c}ev">${fmt(e.a, d)}</div>`; }).join('');
+    const sel = SEL[m.id] || {k: 'shots', side: 'h'};
+    const rows = EST.map(([k, l, d]) => { const e = E[k], c = (sd, cls) => `data-k="${k}" data-side="${sd}" class="${k === sel.k ? 'sel ' : ''}${k === sel.k && sd === sel.side && cls !== 'el' ? 'on ' : ''}${cls}"`;
+      return `<div ${c('h', 'el')} role="button" tabindex="0">${esc(l)}${REF_STATS.has(k) && m.ref ? ' <span class="rtag">+ ΔΙΑΙΤ.</span>' : ''}</div><div ${c('h', 'ev')} role="button" tabindex="0">${fmt(e.h, d)}</div><div ${c('t', 'ev tot')} role="button" tabindex="0">${fmt(e.t, d)}</div><div ${c('a', 'ev')} role="button" tabindex="0">${fmt(e.a, d)}</div>`; }).join('');
     const c = E.cards.parts, f = E.fouls.parts;
     const P = (k, v, cls = '') => `<div class="pill ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
     const why = m.ref ? `${P('Διαιτητής', esc(m.ref.name), 'avg')}${P(`Κάρτες διαιτ. · ${c.r ? c.r.n : 0} αγ`, c.r ? fmt(c.r.avg, 2) : '–', 'neg')}${P(`Κάρτες στους αγ. ${esc(th.short)}`, fmt(c.th, 2), 'gold')}${P(`Κάρτες στους αγ. ${esc(ta.short)}`, fmt(c.ta, 2), 'gold')}${P('Φάουλ διαιτ.', f.r ? fmt(f.r.avg, 1) : '–', 'neg')}`
       : `<p class="note" style="margin:0">Δεν έχει οριστεί ακόμα διαιτητής: κάρτες και φάουλ βγαίνουν μόνο από τις δύο ομάδες.</p>`;
-    return `<div class="card">${mRow(m)}<div class="estw"><div class="est"><div class="eh"></div><div class="eh">${esc(th.short)}</div><div class="eh tot">ΣΥΝΟΛΟ</div><div class="eh">${esc(ta.short)}</div>${rows}</div><div class="chartw" data-mid="${m.id}">${charts(m, sel, E)}</div><div class="refline">${why}</div></div></div>`;
+    return `<div class="card">${mRow(m)}<div class="estw"><div class="est"><div class="eh"></div><div class="eh">${esc(th.short)}</div><div class="eh tot">ΣΥΝΟΛΟ</div><div class="eh">${esc(ta.short)}</div>${rows}</div><div class="chartw" data-mid="${m.id}">${charts(m, sel.k, E, sel.side)}</div><div class="refline">${why}</div></div></div>`;
   }).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
 }
 
