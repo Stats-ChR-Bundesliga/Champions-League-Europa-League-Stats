@@ -40,9 +40,12 @@ nav.tabs a:focus-visible{outline:2px solid var(--acc)}
 .comps button{border:0;background:none;color:#cfd5ff;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
 .comps button[aria-pressed=true]{background:#fff;color:#0b1240}
 .comps button:focus-visible{outline:2px solid var(--acc)}
+.qbtn{margin:0 0 14px 8px;vertical-align:top;border:1px solid rgba(255,255,255,.25);background:none;color:#cfd5ff;border-radius:12px;padding:0 14px;min-height:48px;cursor:pointer;font-weight:600;font-size:14px}
+.qbtn[aria-pressed=true]{background:rgba(255,255,255,.15);color:#fff}.qbtn[hidden]{display:none}
 </style>
 <header class="top"><div class="in">
   <div class="comps" id="comps" role="group" aria-label="Διοργάνωση"><button type="button" data-c="ucl" aria-pressed="true">Champions League</button><button type="button" data-c="uel" aria-pressed="false">Europa League</button></div>
+  <button type="button" class="qbtn" id="qBtn" aria-pressed="false" hidden>Χωρίς προκριματικά</button>
   <h1 id="title">Champions League 2026-27 · Στατιστικά</h1>
   <p id="upd">Φόρτωση δεδομένων…</p>
   <div class="kpis" id="kpis"></div>
@@ -135,18 +138,21 @@ const STATS = [
   ['passes','Πάσες'],['yellow','Κίτρινες'],['red','Κόκκινες'],['cards','Κάρτες']];
 const MARKETS = {goals:['Γκολ',[0.5,1.5,2.5,3.5,4.5]],corners:['Κόρνερ',[7.5,8.5,9.5,10.5,11.5]],cards:['Κάρτες',[2.5,3.5,4.5,5.5,6.5]],sot:['Σουτ στο τέρμα',[6.5,7.5,8.5,9.5,10.5]],shots:['Σουτ',[20.5,22.5,24.5,26.5,28.5]],fouls:['Φάουλ',[20.5,22.5,24.5,26.5]],offsides:['Οφσάιντ',[2.5,3.5,4.5]]};
 let D, T, done = [], up = [];
+const ZERO = new Set(['yellow','red','yellowRed','penalties','assists','offsides','saves','blocked']);
 const st = {tMode:'avg', tSide:'for', tVenue:'all', mMarket:'goals', mVenue:'all', sort:{}};
 const fmt = (v, d = 1) => v == null || isNaN(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('el-GR', {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = v => v == null || isNaN(v) ? '–' : Math.round(v * 100) + '%';
 const team = id => T[id] || {name: '#' + id, short: '?', logo: ''};
-const tm = (id, short) => { const t = team(id); return `<span class="tm">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<span>${esc(short ? t.short : t.name)}</span></span>`; };
+const tm = (id, short) => { const t = team(id); return `<span class="tm">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(short ? t.short : t.name)}</span></span>`; };
 const dt = ms => new Date(ms).toLocaleString('el-GR', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 
 // τιμή στατιστικού για μια πλευρά (0 γηπεδούχος, 1 φιλοξενούμενος)
 function val(m, k, side) {
   if (k === 'goals') return side ? m.ag : m.hg;
   if (k === 'cards') { const y = m.s.yellow?.[side], r = m.s.red?.[side]; return y == null && r == null ? null : (y || 0) + (r || 0); }
-  return m.s[k]?.[side] ?? null;
+  const v = m.s[k];
+  if (v) return v[side] ?? 0;                       // η μία πλευρά υπάρχει, άρα η άλλη ήταν 0
+  return ZERO.has(k) && Object.keys(m.s).length ? 0 : null; // το Sportmonks παραλείπει τα μηδενικά
 }
 const tot = (m, k) => { const a = val(m, k, 0), b = val(m, k, 1); return a == null || b == null ? null : a + b; };
 
@@ -345,13 +351,24 @@ function load(c) {
   comp = c; try { localStorage.setItem('comp', c); } catch {}
   document.querySelectorAll('#comps button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
   $('#title').textContent = `${COMPS[c]} 2026-27 · Στατιστικά`;
-  $('#upd').textContent = 'Φόρτωση δεδομένων…'; clear();
+  D = null; $('#upd').textContent = 'Φόρτωση δεδομένων…'; clear();
   fetch(`data/${c}.json`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   if (c !== comp) return;
   if (!d.updated) throw new Error('empty');
   D = d; T = d.teams || {};
-  done = d.matches.filter(m => m.done); up = d.matches.filter(m => !m.done && m.date > Date.now() - 3 * 3600e3);
-  $('#upd').textContent = `Σεζόν ${d.season} · τελευταία ενημέρωση ${new Date(d.updated).toLocaleString('el-GR', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}`;
+  draw(); $('#upd').textContent = `Σεζόν ${d.season} · τελευταία ενημέρωση ${new Date(d.updated).toLocaleString('el-GR', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})}`;
+}).catch(e => { if (c !== comp) return; clear(); $('#upd').textContent = `Δεν υπάρχουν ακόμα δεδομένα για το ${COMPS[c]}. Τρέξε το GitHub Action «Ενημέρωση δεδομένων».`; console.error(e); });
+}
+// Από προεπιλογή μετράει μόνο η κύρια διοργάνωση: ό,τι παίχτηκε από την πρώτη αγωνιστική της league phase και μετά.
+let withQ = false;
+try { withQ = localStorage.getItem('withQ') === '1'; } catch {}
+$('#qBtn').onclick = () => { withQ = !withQ; try { localStorage.setItem('withQ', withQ ? '1' : '0'); } catch {} if (D) { $('#rDetail').innerHTML = ''; draw(); } };
+function draw() {
+  const lp = D.matches.filter(m => /league/i.test(m.stage)).map(m => m.date);
+  const start = lp.length ? Math.min(...lp) - 864e5 : -Infinity, hasQ = D.matches.some(m => m.date < start);
+  const ms = withQ ? D.matches : D.matches.filter(m => m.date >= start);
+  $('#qBtn').hidden = !hasQ; $('#qBtn').setAttribute('aria-pressed', withQ); $('#qBtn').textContent = withQ ? 'Με προκριματικά' : 'Χωρίς προκριματικά';
+  done = ms.filter(m => m.done); up = ms.filter(m => !m.done && m.date > Date.now() - 3 * 3600e3);
   const g = done.reduce((a, m) => a + (m.hg ?? 0) + (m.ag ?? 0), 0), n = done.length || 1;
   const avgT = k => { const v = done.map(m => tot(m, k)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   $('#kpis').innerHTML = [[done.length, 'αγώνες'], [fmt(g / n, 2), 'γκολ/αγώνα'], [pct(done.filter(m => m.hg + m.ag > 2.5).length / n), 'Over 2,5'],
@@ -365,7 +382,6 @@ function load(c) {
   $('#fTeam').innerHTML = '<option value="">Όλες οι ομάδες</option>' + teamIds().map(id => [id, team(id).name]).sort((a, b) => a[1].localeCompare(b[1], 'el')).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
   $('#fTeam').onchange = renderMatches;
   renderUpcoming(); renderTeams(); renderMarkets(); renderRefs(); renderPlayers(); renderStandings(); renderMatches();
-}).catch(e => { if (c !== comp) return; clear(); $('#upd').textContent = `Δεν υπάρχουν ακόμα δεδομένα για το ${COMPS[c]}. Τρέξε το GitHub Action «Ενημέρωση δεδομένων».`; console.error(e); });
 }
 load(comp);
 }
