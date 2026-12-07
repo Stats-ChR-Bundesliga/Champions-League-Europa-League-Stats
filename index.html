@@ -192,12 +192,15 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .chart{border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 10px 6px;background:var(--surface-2)}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:6px}
 .ch .hit{font:600 10px "IBM Plex Mono",monospace;color:var(--text-faint);white-space:nowrap}.ch .hit b{color:var(--accent)}
-.bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:16px;margin-bottom:30px}
+.bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:16px;margin-bottom:150px}
 .bars .b{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;max-width:42px}
 .bars .b i{display:block;border-radius:4px 4px 0 0;position:relative;min-height:2px}
 .bars .b.up i{background:var(--accent);box-shadow:var(--glow-accent)}.bars .b.dn i{background:var(--rose);opacity:.75}
 .bars em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 10px "IBM Plex Mono",monospace;color:var(--text-dim);font-style:normal;padding-bottom:2px}
-.bars small{position:absolute;top:100%;left:0;right:0;text-align:center;font:500 8.5px/1.2 "IBM Plex Mono",monospace;color:var(--text-faint);padding-top:3px;overflow:hidden}
+.bars .op{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px}
+.bars .op .avatar{width:20px;height:20px;font-size:7px;box-shadow:none}
+.bars .ha{font:600 8.5px "IBM Plex Mono",monospace;color:var(--text-faint)}
+.bars .nm{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10.5px/1.1 "IBM Plex Sans",sans-serif;color:var(--text-dim);white-space:nowrap;max-height:118px;overflow:hidden;text-overflow:ellipsis}
 .bars .b.old i{opacity:.45}
 .bars .line{position:absolute;left:0;right:0;border-top:2px dashed var(--gold);z-index:2;pointer-events:none}
 .bars .line span{position:absolute;right:0;bottom:2px;font:700 10px "IBM Plex Mono",monospace;color:var(--gold);background:var(--surface);border:1px solid var(--gold);border-radius:6px;padding:0 5px}
@@ -452,7 +455,7 @@ function bars(id, k, line, d, against, lbl) {
   const max = Math.max(line || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = line == null ? 0 : S.filter(x => x.v > line).length;
   return `<div class="chart"><div class="ch">${who}<span class="hit">OVER ${line == null ? '–' : fmt(line, d)} · <b>${hits}/${S.length}</b></span></div>
   <div class="bars">${line == null ? '' : `<div class="line" style="bottom:${line / max * 100}%"><span>${fmt(line, d)}</span></div>`}${S.map(x =>
-    `<div class="b ${line != null && x.v > line ? 'up' : 'dn'}${x.old ? ' old' : ''}" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'Γ' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><small>${esc(team(x.opp).short)}<br>${x.ha}</small></div>`).join('')}</div></div>`;
+    `<div class="b ${line != null && x.v > line ? 'up' : 'dn'}${x.old ? ' old' : ''}" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'Γ' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><span class="op">${avatar(team(x.opp))}<span class="ha">${x.ha}</span><span class="nm">${esc(team(x.opp).name)}</span></span></div>`).join('')}</div></div>`;
 }
 // side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = και τα δύο ζευγάρια
 function charts(m, k, E, side = 'h') {
