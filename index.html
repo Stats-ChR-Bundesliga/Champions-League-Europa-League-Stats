@@ -200,6 +200,13 @@ table.dt td.num{color:var(--text);font-weight:600}
 .mut{color:var(--text-faint);font-weight:400}
 .dif{font:700 12px "IBM Plex Mono",monospace;border-radius:6px;padding:2px 6px}.dif.up{color:var(--rose);background:var(--rose-soft)}.dif.dn{color:var(--accent);background:var(--accent-soft)}
 .eu{font:700 8.5px "IBM Plex Mono",monospace;color:#7c9cff;border:1px solid rgba(124,156,255,.5);border-radius:999px;padding:1px 5px;vertical-align:1px}
+.rname{font-weight:700;font-size:13px;margin-bottom:8px}.rname small{display:block;font:500 9.5px "IBM Plex Mono",monospace;color:var(--text-faint);margin-top:2px}
+.rt{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px}
+.rt>div{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 6px;text-align:center}
+.rt span{display:block;font:600 8.5px "IBM Plex Mono",monospace;letter-spacing:.03em;text-transform:uppercase;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt b{font:700 13px "IBM Plex Mono",monospace;color:var(--text)}
+.rsub{display:block;margin:10px 0 2px}.rct td.num{white-space:nowrap}
+table.dt td.t{white-space:normal}
 .subh{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.05em;color:var(--text-faint)}
 .wlbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.05em;color:var(--text-faint)}
 .chartw{margin:0 16px 14px}
@@ -613,10 +620,12 @@ function refInfo(refId) {
     cH: av(m => val(m, 'cards', 0)), cA: av(m => val(m, 'cards', 1)), fouls: av(m => tot(m, 'fouls')), pens: ms.reduce((a, m) => a + (tot(m, 'penalties') || 0), 0),
     o35: cards.length ? cards.filter(v => v > 3.5).length / cards.length : null, o45: cards.length ? cards.filter(v => v > 4.5).length / cards.length : null};
 }
-function refCompRows(id, rr) {
+function refCompRows(id) {
   const C = refComp(id); if (!C) return '';
-  return `<tr><td class="t" colspan="2"><span class="subh">ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ · 3 ΣΕΖΟΝ</span></td></tr>${C.dom ? rr(`Εγχώριο · ${esc(C.dom.name)}`, cc(C.dom)) : ''}${C.ucl ? rr('Champions League', cc(C.ucl)) : ''}${C.uel ? rr('Europa League', cc(C.uel)) : ''}${C.uecl ? rr('Conference League', cc(C.uecl)) : ''}${
-    C.dom && C.eu ? rr('Διαφορά Ευρώπη − εγχ.', `<span class="dif ${C.eu.cards > C.dom.cards ? 'up' : 'dn'}">${C.eu.cards > C.dom.cards ? '+' : ''}${fmt(C.eu.cards - C.dom.cards, 2)}</span>`) : ''}`;
+  const row = (l, o) => o ? `<tr><td class="t">${l}</td><td class="num">${cc(o)}</td></tr>` : '';
+  const dif = C.dom && C.eu ? C.eu.cards - C.dom.cards : null;
+  return `<div class="subh rsub">ΚΑΡΤΕΣ/ΑΓ ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ · 3 ΣΕΖΟΝ</div><table class="dt rct"><tbody>${row(`${esc(C.dom?.name || '')} <span class="mut">εγχ.</span>`, C.dom)}${row('Champions', C.ucl)}${row('Europa', C.uel)}${row('Conference', C.uecl)}${
+    dif == null ? '' : `<tr><td class="t">Ευρώπη − εγχ.</td><td class="num"><span class="dif ${dif > 0 ? 'up' : 'dn'}">${dif > 0 ? '+' : ''}${fmt(dif, 2)}</span></td></tr>`}</tbody></table>`;
 }
 function estRows(E, keys, sel) {
   return keys.map(([k, l, d]) => { const e = E[k], c = (sd, cls) => `data-k="${k}" data-side="${sd}" class="${k === sel.k ? 'sel ' : ''}${k === sel.k && sd === sel.side && cls !== 'el' ? 'on ' : ''}${cls}"`;
@@ -643,8 +652,9 @@ function renderUpcoming() {
     const rr = (l, v) => `<tr><td class="t">${l}</td><td class="num">${v}</td></tr>`;
     const refTbl = !m.ref ? '<p class="empty">Δεν έχει οριστεί ακόμα διαιτητής.<br>Η εκτίμηση βγαίνει μόνο από τις ομάδες.</p>'
       : !R.n ? `<p class="empty">${esc(m.ref.name)}<br>Χωρίς αγώνες στη βάση μας.</p>`
-      : `<table class="dt"><thead><tr><th class="t" colspan="2">${esc(m.ref.name)}</th></tr></thead><tbody>${rr('Αγώνες (Champions + Europa, 3 σεζόν)', R.n)}${rr('Κάρτες / αγ.', fmt(R.cards, 2))}${rr('Κίτρινες / αγ.', fmt(R.yellow, 2))}${rr('Κόκκινες (σύνολο)', R.red)}
-        ${rr('Κάρτες γηπ. / φιλ.', `${fmt(R.cH, 2)} / ${fmt(R.cA, 2)}`)}${rr('Over 3,5 κάρτες', pct(R.o35))}${rr('Over 4,5 κάρτες', pct(R.o45))}${rr('Φάουλ / αγ.', fmt(R.fouls, 1))}${rr('Πέναλτι (σύνολο)', R.pens)}${refCompRows(m.ref.id, rr)}</tbody></table>`;
+      : `<div class="rname">${esc(m.ref.name)}<small>Champions + Europa · 3 σεζόν</small></div><div class="rt">${[
+        ['Αγώνες', R.n], ['Κάρτες/αγ', fmt(R.cards, 2)], ['Κίτρινες/αγ', fmt(R.yellow, 2)], ['Κόκκινες', R.red], ['Κάρτες γηπ.', fmt(R.cH, 2)], ['Κάρτες φιλ.', fmt(R.cA, 2)],
+        ['Over 3,5', pct(R.o35)], ['Over 4,5', pct(R.o45)], ['Φάουλ/αγ', fmt(R.fouls, 1)], ['Πέναλτι', R.pens]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${refCompRows(m.ref.id)}`;
     const formula = m.ref && R && R.n ? `33% ${esc(m.ref.name)} · 33% ${esc(th.short)} · 33% ${esc(ta.short)}` : `50% ${esc(th.short)} · 50% ${esc(ta.short)}`;
     return `<div class="card">${mRow(m)}
       <div class="blk" data-b="main"><div class="est">${estHead(th, ta)}${estRows(E, MAIN, s1)}</div><div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>
