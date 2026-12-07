@@ -257,7 +257,7 @@ const dt = ms => new Date(ms).toLocaleString('el-GR', {weekday:'short', day:'num
 // τιμή στατιστικού για μια πλευρά (0 γηπεδούχος, 1 φιλοξενούμενος)
 function val(m, k, side) {
   if (k === 'goals') return side ? m.ag : m.hg;
-  if (k === 'cards') { const y = m.s.yellow?.[side], r = m.s.red?.[side]; return y == null && r == null ? null : (y || 0) + (r || 0); }
+  if (k === 'cards') { const y = val(m, 'yellow', side), r = val(m, 'red', side); return y == null && r == null ? null : (y || 0) + (r || 0); }
   const v = m.s[k];
   if (v) return v[side] ?? 0;                       // η μία πλευρά υπάρχει, άρα η άλλη ήταν 0
   return ZERO.has(k) && Object.keys(m.s).length ? 0 : null; // το Sportmonks παραλείπει τα μηδενικά
