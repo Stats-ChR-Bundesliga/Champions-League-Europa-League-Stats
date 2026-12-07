@@ -53,7 +53,8 @@ header{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;justify-co
 .toolbar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg,.comps{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-pill);overflow:hidden}
 .seg button,.comps button,nav.tabs a{background:transparent;border:0;color:var(--text-dim);font-size:12.5px;padding:7px 13px;cursor:pointer;font-weight:600;font-family:"IBM Plex Mono",monospace;text-decoration:none;white-space:nowrap;min-height:34px;display:inline-flex;align-items:center}
-.seg button[aria-pressed=true],.comps button[aria-pressed=true],nav.tabs a{flex:none}nav.tabs a[aria-current]{background:var(--accent);color:#04231d;box-shadow:var(--glow-accent)}
+nav.tabs a{flex:none}
+.seg button[aria-pressed=true],.comps button[aria-pressed=true],nav.tabs a[aria-current]{background:var(--accent);color:#04231d;box-shadow:var(--glow-accent)}
 .seg button:focus-visible,.comps button:focus-visible,nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
 .qbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;letter-spacing:.03em;border:1px solid rgba(140,158,180,.4);color:rgba(190,203,219,.95);background:linear-gradient(rgba(140,158,180,.14),rgba(140,158,180,0)),var(--surface-2);cursor:pointer;min-height:30px;text-transform:uppercase}
@@ -92,7 +93,7 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
       <button type="button" class="qbtn" id="qBtn" aria-pressed="false" hidden>Χωρίς προκριματικά</button>
     </div>
     <nav class="tabs" id="tabs" aria-label="Ενότητες">
-      <a href="#upcoming">ΕΠΟΜΕΝΟΙ</a><a href="#teams">ΟΜΑΔΕΣ</a><a href="#markets">OVER/UNDER · BTTS</a>
+      <a href="#upcoming">ΕΚΤΙΜΗΣΕΙΣ</a><a href="#teams">ΟΜΑΔΕΣ</a><a href="#markets">OVER/UNDER · BTTS</a>
       <a href="#referees">ΔΙΑΙΤΗΤΕΣ</a><a href="#players">ΠΑΙΚΤΕΣ</a><a href="#standings">ΒΑΘΜΟΛΟΓΙΑ</a><a href="#matches">ΑΠΟΤΕΛΕΣΜΑΤΑ</a>
     </nav>
     <div class="kpis" id="kpis"></div>
@@ -130,7 +131,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
 </style>
 <main id="main">
-  <section id="upcoming"><h2>Επόμενοι αγώνες</h2><p class="lead">Μέσοι όροι των δύο ομάδων και του διαιτητή. Πάτα σε έναν αγώνα για όλα τα στατιστικά.</p><div id="upList"></div></section>
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος (εντός/εκτός όταν υπάρχουν 3+ αγώνες). Κάρτες &amp; φάουλ: 33% διαιτητής (και οι 3 σεζόν), 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα στα ονόματα των ομάδων για τους αναλυτικούς μέσους όρους.</p><div id="upList"></div></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
     <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
     <div class="box scroll"><table id="tTable"></table></div><p class="note" id="tNote"></p></section>
@@ -171,7 +172,16 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .cmp .bh i{right:0;background:var(--accent);box-shadow:var(--glow-accent)}.cmp .ba i{left:0;background:var(--rose)}
 .cmp .v{font:700 13px "IBM Plex Mono",monospace;text-align:center;color:var(--text)}
 .refline{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
-@media(max-width:600px){body{padding:0 12px 64px}.mrow{grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);padding:12px}.mrow time{grid-column:1/-1}.cmp .l{min-width:84px}.cmp{grid-template-columns:40px 1fr auto 1fr 40px}.tm span{overflow:hidden;text-overflow:ellipsis}.pill{min-width:0;flex:1 1 calc(33% - 8px)}}
+.estw{border-top:1px solid var(--border);padding-top:12px}
+.est{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));margin:0 16px 12px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+.est>div{padding:6px 10px;border-bottom:1px solid var(--border);font-size:12.5px}
+.est>div:nth-last-child(-n+4){border-bottom:0}
+.est .eh{font:600 9.5px "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:center;background:var(--surface-2)}
+.est .el{color:var(--text-dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est .ev{font:600 13px "IBM Plex Mono",monospace;text-align:center;color:var(--text)}
+.est .tot{background:var(--accent-soft);color:var(--accent)}.est .eh.tot{color:var(--accent)}
+.rtag{font:600 8.5px "IBM Plex Mono",monospace;color:var(--rose);border:1px solid rgba(255,111,149,.4);border-radius:999px;padding:1px 5px;vertical-align:1px}
+@media(max-width:600px){body{padding:0 12px 64px}.rtag{display:none}.refline .pill .k{white-space:normal}.est>div{padding:6px 7px}.mrow{grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);padding:12px}.mrow time{grid-column:1/-1}.cmp .l{min-width:84px}.cmp{grid-template-columns:40px 1fr auto 1fr 40px}.tm span{overflow:hidden;text-overflow:ellipsis}.pill{min-width:0;flex:1 1 calc(33% - 8px)}}
 .foot{margin-top:30px;color:var(--text-faint);font-size:11px;text-align:center}
 </style>
 <div class="foot">Δεδομένα: Sportmonks. Ενημερώνονται αυτόματα κάθε πρωί. Τα ποσοστά είναι ιστορικά και δεν αποτελούν πρόβλεψη.</div>
@@ -376,14 +386,46 @@ function renderMatches() {
   $('#mList').innerHTML = html ? html + '</div>' : '<p class="empty">Δεν υπάρχουν ακόμα αποτελέσματα.</p>';
 }
 
+// ΕΚΤΙΜΗΣΕΙΣ
+// Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα + 50% ό,τι δέχεται ο αντίπαλος.
+// Κάρτες & φάουλ (σύνολο αγώνα): 1/3 διαιτητής (όλες οι σεζόν) + 1/3 αγώνες γηπεδούχου + 1/3 αγώνες φιλοξενούμενου,
+// και μοιράζονται στις ομάδες με την αναλογία της πρώτης μεθόδου.
+const EST = [['goals','Γκολ',2],['shots','Σουτ',1],['sot','Σουτ στο τέρμα',1],['corners','Κόρνερ',1],['cards','Κάρτες',2],['fouls','Φάουλ',1],
+  ['offsides','Οφσάιντ',1],['tackles','Τάκλιν',1],['throwIns','Πλάγια',1],['goalKicks','Άουτ (goal kick)',1],['freeKicks','Ελεύθερα',1]];
+const REF_STATS = new Set(['cards','fouls']);
+const mean = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+function side(id, venue) { const v = agg(id, venue), all = agg(id, 'all'); return k => v[k].c >= 3 ? v[k] : all[k]; }
+function refStat(refId, k) {
+  const ms = POOL.filter(m => m.ref.id === refId && (withQ || !m.q)), v = ms.map(m => tot(m, k)).filter(x => x != null);
+  return v.length ? {avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length} : null;
+}
+function estimate(m) {
+  const H = side(m.h, 'home'), A = side(m.a, 'away'), out = {};
+  for (const [k] of EST) {
+    const h = H(k), a = A(k), av = (o, f) => o && o.c ? (f ? o.f : o.a) / o.c : null;
+    const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
+    let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null;
+    if (REF_STATS.has(k)) {
+      const th = hf != null && ha != null ? hf + ha : null, ta = af != null && aa != null ? af + aa : null, r = m.ref ? refStat(m.ref.id, k) : null;
+      const t2 = mean([th, ta, r?.avg]);
+      if (t2 != null) { const sh = eh != null && ea != null && eh + ea > 0 ? eh / (eh + ea) : .5; total = t2; eh = t2 * sh; ea = t2 * (1 - sh); }
+      parts = {th, ta, r};
+    }
+    out[k] = {h: eh, a: ea, t: total, parts, n: Math.min(h?.c || 0, a?.c || 0)};
+  }
+  return out;
+}
 function renderUpcoming() {
-  const next = up.slice(0, 24), refs = Object.fromEntries(refAgg().map(r => [r.id, r]));
+  const next = up.slice(0, 30);
   $('#upList').innerHTML = next.map(m => {
-    const H = agg(m.h, 'all'), A = agg(m.a, 'all'), r = m.ref && refs[m.ref.id];
-    const q = (x, k) => cell(x[k], 'avg', 'all');
+    const E = estimate(m), th = team(m.h), ta = team(m.a);
+    const rows = EST.map(([k, l, d]) => { const e = E[k];
+      return `<div class="el">${esc(l)}${REF_STATS.has(k) && m.ref ? ' <span class="rtag">+ ΔΙΑΙΤ.</span>' : ''}</div><div class="ev">${fmt(e.h, d)}</div><div class="ev tot">${fmt(e.t, d)}</div><div class="ev">${fmt(e.a, d)}</div>`; }).join('');
+    const c = E.cards.parts, f = E.fouls.parts;
     const P = (k, v, cls = '') => `<div class="pill ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-    return `<div class="card">${mRow(m)}<div class="refline">${P('Γκολ μ.ο.', fmt(((q(H,'goals') ?? 0) + (q(A,'goals') ?? 0)) / 2, 2))}${P('Κόρνερ μ.ο.', fmt(((q(H,'corners') ?? 0) + (q(A,'corners') ?? 0)) / 2, 1))}${P('Κάρτες μ.ο.', fmt(((q(H,'cards') ?? 0) + (q(A,'cards') ?? 0)) / 2, 2), 'gold')}${
-      m.ref ? P('Διαιτητής', esc(m.ref.name), 'avg') + (r ? P(`Κάρτες διαιτ. · ${r.n} αγ`, fmt(r.cards, 2), 'neg') : '') : ''}</div></div>`;
+    const why = m.ref ? `${P('Διαιτητής', esc(m.ref.name), 'avg')}${P(`Κάρτες διαιτ. · ${c.r ? c.r.n : 0} αγ`, c.r ? fmt(c.r.avg, 2) : '–', 'neg')}${P(`Κάρτες στους αγ. ${esc(th.short)}`, fmt(c.th, 2), 'gold')}${P(`Κάρτες στους αγ. ${esc(ta.short)}`, fmt(c.ta, 2), 'gold')}${P('Φάουλ διαιτ.', f.r ? fmt(f.r.avg, 1) : '–', 'neg')}`
+      : `<p class="note" style="margin:0">Δεν έχει οριστεί ακόμα διαιτητής: κάρτες και φάουλ βγαίνουν μόνο από τις δύο ομάδες.</p>`;
+    return `<div class="card">${mRow(m)}<div class="estw"><div class="est"><div class="eh"></div><div class="eh">${esc(th.short)}</div><div class="eh tot">ΣΥΝΟΛΟ</div><div class="eh">${esc(ta.short)}</div>${rows}</div><div class="refline">${why}</div></div></div>`;
   }).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
 }
 
@@ -423,9 +465,12 @@ function load(c, s) {
   document.title = `${COMPS[c]} ${s === 'all' ? '2024-27' : sLabel(s)} · Στατιστικά`;
   D = null; $('#upd').textContent = 'Φόρτωση δεδομένων…'; clear();
   const list = s === 'all' ? SEASONS : SEASONS.filter(x => x[0] === s);
-  Promise.allSettled(list.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(tagSeason))).then(res => {
+  // φορτώνονται πάντα και οι 3 σεζόν: οι διαιτητές στις εκτιμήσεις μετρούν όλο το ιστορικό τους
+  Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(tagSeason))).then(res => {
     if (id !== loadId) return;
-    const ok = res.filter(r => r.status === 'fulfilled').map(r => r.value);
+    const all = res.map(r => r.status === 'fulfilled' ? r.value : null);
+    POOL = all.filter(Boolean).flatMap(d => d.matches).filter(m => m.done && m.ref);
+    const ok = all.filter((d, i) => d && (s === 'all' || SEASONS[i][0] === s));
     if (!ok.length) { $('#upd').textContent = `Δεν υπάρχουν ακόμα δεδομένα για ${COMPS[c]} ${s === 'all' ? '' : sLabel(s)}. Τρέξε το GitHub Action «Ενημέρωση δεδομένων».`; return; }
     T = Object.assign({}, ...ok.slice().reverse().map(d => d.teams || {}));
     D = ok.length === 1 && s !== 'all' ? ok[0] : {multi: true, updated: ok[0].updated, season: ok.map(d => sLabel(d.season)).join(', '), standings: [], players: {}, matches: ok.flatMap(d => d.matches)};
@@ -434,7 +479,7 @@ function load(c, s) {
   });
 }
 // Από προεπιλογή μετράει μόνο η κύρια διοργάνωση, χωρίς προκριματικά.
-let withQ = false;
+let withQ = false, POOL = [];
 try { withQ = localStorage.getItem('withQ') === '1'; } catch {}
 $('#qBtn').onclick = () => { withQ = !withQ; try { localStorage.setItem('withQ', withQ ? '1' : '0'); } catch {} if (D) { $('#rDetail').innerHTML = ''; draw(); } };
 function draw() {
