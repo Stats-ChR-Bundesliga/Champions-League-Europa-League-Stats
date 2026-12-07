@@ -4,7 +4,7 @@
 // Οι προηγούμενες (data/ucl-2025-2026.json κ.λπ.) κατεβαίνουν μία φορά· με REFRESH_PAST=1 ξανακατεβαίνουν.
 // Για δοκιμή χωρίς API: MOCK_DIR=φάκελος με αποθηκευμένες απαντήσεις.
 
-import { writeFile, readFile, mkdir, access } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 
 const BASE = 'https://api.sportmonks.com/v3/football';
 const TOKEN = process.env.SPORTMONKS_TOKEN;
@@ -25,6 +25,9 @@ const STAT_TYPES = {
   47: 'penalties', 79: 'assists', 57: 'saves',
 };
 const FINISHED = new Set(['FT', 'AET', 'FT_PEN', 'AWARDED']);
+// Γεγονότα αγώνα που κρατάμε: γκολ, αυτογκόλ, πέναλτι, κόκκινη, 2η κίτρινη
+const EVENT_TYPES = { 14: 'g', 15: 'og', 16: 'p', 20: 'r', 21: 'yr' };
+const DATA_VERSION = 2; // 2 = με γεγονότα (λεπτά γκολ, κόκκινες). Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
 
 if (!TOKEN && !MOCK_DIR) {
   console.error('Λείπει το SPORTMONKS_TOKEN. Βάλ\' το στο GitHub: Settings → Secrets and variables → Actions.');
@@ -108,6 +111,17 @@ function normalizeFixture(fx, teams) {
     ref: mainReferee(fx),
     s: {},
   };
+  // γεγονότα: [λεπτό, καθυστερήσεις, τύπος, πλευρά (0 γηπ. / 1 φιλ.), παίκτης]
+  let prev = [0, 0];
+  m.ev = (fx.events || []).filter(e => EVENT_TYPES[e.type_id])
+    .sort((x, y) => (x.minute ?? 0) - (y.minute ?? 0) || (x.extra_minute ?? 0) - (y.extra_minute ?? 0) || (x.sort_order ?? 0) - (y.sort_order ?? 0))
+    .map(e => {
+      const t = EVENT_TYPES[e.type_id];
+      let side = e.participant_id === home.id ? 0 : 1;
+      const r = /^(\d+)\s*-\s*(\d+)$/.exec(e.result || '');
+      if (r && t !== 'r' && t !== 'yr') { const now = [+r[1], +r[2]]; if (now[0] > prev[0]) side = 0; else if (now[1] > prev[1]) side = 1; prev = now; }
+      return [e.minute ?? null, e.extra_minute ?? null, t, side, e.player_name || ''];
+    });
   for (const st of fx.statistics || []) {
     const key = STAT_TYPES[st.type_id];
     if (!key) continue;
@@ -122,8 +136,8 @@ async function run(comp, seasonName, file, current) {
   console.log(`${comp.name} · σεζόν ${season.name} (id ${season.id})`);
 
   const fixtures = await apiAll('/fixtures', {
-    filters: `fixtureSeasons:${season.id};fixtureStatisticTypes:${Object.keys(STAT_TYPES).join(',')}`,
-    include: 'participants;scores;state;statistics;referees.referee;referees.type;stage;round',
+    filters: `fixtureSeasons:${season.id};fixtureStatisticTypes:${Object.keys(STAT_TYPES).join(',')};eventTypes:${Object.keys(EVENT_TYPES).join(',')}`,
+    include: 'participants;scores;state;statistics;events;referees.referee;referees.type;stage;round',
   });
   console.log(`Αγώνες: ${fixtures.length}`);
 
@@ -157,7 +171,7 @@ async function run(comp, seasonName, file, current) {
   } catch (e) { console.warn('Σκόρερ:', e.message); }
 
   const out = {
-    updated: new Date().toISOString(),
+    updated: new Date().toISOString(), v: DATA_VERSION,
     season: season.name, seasonId: season.id, league: comp.name, code: comp.code,
     teams, standings, players, matches,
   };
@@ -172,7 +186,10 @@ for (const comp of COMPS) {
   for (const [i, name] of SEASONS.entries()) {
     const current = i === 0;
     const file = `${OUT_DIR}/${comp.code}${current ? '' : '-' + name.replace('/', '-')}.json`;
-    if (!current && !REFRESH_PAST && await access(file).then(() => true, () => false)) { console.log(`${file}: υπάρχει ήδη, παραλείπεται`); continue; }
+    if (!current && !REFRESH_PAST) {
+      const old = await readFile(file, 'utf8').then(JSON.parse, () => null);
+      if (old && (old.v || 1) >= DATA_VERSION) { console.log(`${file}: υπάρχει ήδη, παραλείπεται`); continue; }
+    }
     tried++;
     try { await run(comp, name, file, current); } catch (e) { failed++; console.error(`${comp.name} ${name}: ${e.message}`); }
   }
