@@ -140,7 +140,9 @@ td.num{font-family:"IBM Plex Mono",monospace}
     <div class="bar"><div class="seg" id="mMarket"></div><div class="seg" id="mVenue"></div></div>
     <div class="box scroll"><table id="mTable"></table></div></section>
   <section id="referees"><h2>Διαιτητές</h2><p class="lead">Ό,τι έγινε στους αγώνες που σφύριξε ο καθένας. Πάτα σε έναν διαιτητή για τα παιχνίδια του.</p>
-    <div class="box scroll"><table id="rTable"></table></div><div id="rDetail"></div></section>
+    <div class="box scroll"><table id="rTable"></table></div><div id="rDetail"></div>
+    <h2 style="margin-top:28px">Αυστηρότητα ανά διοργάνωση</h2><p class="lead">Κάρτες ανά αγώνα (κίτρινες + κόκκινες) στο εγχώριο πρωτάθλημα του διαιτητή δίπλα στις ευρωπαϊκές διοργανώσεις, τελευταίες 3 σεζόν, από το Sportmonks. Σε παρένθεση οι αγώνες. <b>Διαφορά</b> = Ευρώπη μείον εγχώριο: θετική σημαίνει πιο αυστηρός στην Ευρώπη. Πάτα σε έναν διαιτητή για ανάλυση ανά σεζόν.</p>
+    <div class="box scroll"><table id="xTable"></table></div><div id="xDetail"></div></section>
   <section id="players"><h2>Παίκτες</h2><p class="lead">Οι πρώτοι σε κάθε κατηγορία.</p><div class="grid4" id="pGrid"></div></section>
   <section id="standings"><h2>Βαθμολογία league phase</h2><p class="lead">Από τους αγώνες της φάσης πρωταθλήματος.</p>
     <div class="box scroll"><table id="sTable"></table></div>
@@ -195,6 +197,10 @@ table.dt td.num{color:var(--text);font-weight:600}
 .est [data-k]:hover{background:var(--surface-3)}
 .vtag{font:700 8.5px "IBM Plex Mono",monospace;color:var(--gold);border:1px solid rgba(255,200,97,.5);border-radius:999px;padding:1px 6px;vertical-align:1px;margin-left:4px}
 .vnote{margin:-4px 0 12px}.vnote:empty{display:none}
+.mut{color:var(--text-faint);font-weight:400}
+.dif{font:700 12px "IBM Plex Mono",monospace;border-radius:6px;padding:2px 6px}.dif.up{color:var(--rose);background:var(--rose-soft)}.dif.dn{color:var(--accent);background:var(--accent-soft)}
+.eu{font:700 8.5px "IBM Plex Mono",monospace;color:#7c9cff;border:1px solid rgba(124,156,255,.5);border-radius:999px;padding:1px 5px;vertical-align:1px}
+.subh{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.05em;color:var(--text-faint)}
 .wlbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.05em;color:var(--text-faint)}
 .chartw{margin:0 16px 14px}
 .chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-faint);margin-bottom:8px}
@@ -367,7 +373,7 @@ function refAgg() {
 }
 let REFS = [];
 function renderRefs() {
-  REFS = refAgg();
+  REFS = refAgg(); renderRefComp();
   const el = sortable('rTable', REFS, [{k:'name', l:'Διαιτητής', t:1, html: r => esc(r.name)}, {k:'n', l:'Αγ'},
     {k:'cards', l:'Κάρτες/αγ', f: v => fmt(v, 2), heat:'bad'}, {k:'yellow', l:'Κίτρινες/αγ', f: v => fmt(v, 2), heat:'bad'}, {k:'red', l:'Κόκκινες', heat:'bad'},
     {k:'cH', l:'Κάρτες γηπ.', f: v => fmt(v, 2)}, {k:'cA', l:'Κάρτες φιλ.', f: v => fmt(v, 2)},
@@ -375,6 +381,45 @@ function renderRefs() {
     {k:'fouls', l:'Φάουλ/αγ', f: v => fmt(v, 1), heat:'bad'}, {k:'pens', l:'Πέναλτι', heat:'bad'}, {k:'offsides', l:'Οφσάιντ/αγ', f: v => fmt(v, 1)},
     {k:'goals', l:'Γκολ/αγ', f: v => fmt(v, 2), heat:1}, {k:'corners', l:'Κόρνερ/αγ', f: v => fmt(v, 1)}, {k:'hw', l:'Νίκη γηπ.', f: pct}], 'cards');
   el.querySelector('tbody').onclick = e => { const tr = e.target.closest('tr[data-click]'); if (tr) showRef(+tr.dataset.click); };
+}
+// ΔΙΑΙΤΗΤΕΣ ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ (data/referees.json)
+let RX = null;
+const UEFA = {2: 'Champions League', 5: 'Europa League', 2286: 'Conference League'};
+function sumRows(rows) {
+  if (!rows.length) return null;
+  const S = k => rows.reduce((a, r) => a + (r[k] || 0), 0), n = S('matches');
+  if (!n) return null;
+  return {n, cards: (S('yellow') + S('red') + S('yr')) / n, yellow: S('yellow') / n, red: S('red') + S('yr'), fouls: rows.some(r => r.fouls != null) ? S('fouls') / n : null, pens: S('pens') / n, name: rows[0].league};
+}
+function refComp(id) {
+  const r = RX?.refs?.[id]; if (!r) return null;
+  const rows = r.rows || [], eu = rows.filter(x => UEFA[x.lg]), rest = rows.filter(x => !UEFA[x.lg]);
+  // εγχώριο πρωτάθλημα: ίδια χώρα με τον διαιτητή, τύπου league, με τους περισσότερους αγώνες
+  const dom = rest.filter(x => (r.countryId == null || x.country === r.countryId));
+  const byLg = {}; for (const x of dom) (byLg[x.lg] ||= []).push(x);
+  const leagues = Object.values(byLg).sort((a, b) => (b[0].type === 'league') - (a[0].type === 'league') || sumRows(b).n - sumRows(a).n);
+  return {name: r.name, country: r.country, dom: leagues[0] ? sumRows(leagues[0]) : null, cups: leagues.slice(1).flat(),
+    ucl: sumRows(eu.filter(x => x.lg === 2)), uel: sumRows(eu.filter(x => x.lg === 5)), uecl: sumRows(eu.filter(x => x.lg === 2286)), eu: sumRows(eu), rows};
+}
+const cc = (o, d = 2) => o ? `${fmt(o.cards, d)}<small class="mut"> (${o.n})</small>` : '<span class="mut">–</span>';
+function renderRefComp() {
+  if (!RX) { $('#xTable').innerHTML = '<tbody><tr><td class="empty">Τα στατιστικά ανά διοργάνωση θα εμφανιστούν μετά την επόμενη ενημέρωση δεδομένων.</td></tr></tbody>'; return; }
+  const rows = REFS.map(r => ({id: r.id, C: refComp(r.id), name: r.name})).filter(x => x.C).map(({id, C, name}) => ({
+    id, name, country: C.country, league: C.dom?.name || '', dom: C.dom?.cards ?? null, ucl: C.ucl?.cards ?? null, uel: C.uel?.cards ?? null, uecl: C.uecl?.cards ?? null,
+    eu: C.eu?.cards ?? null, diff: C.dom && C.eu ? C.eu.cards - C.dom.cards : null, fd: C.dom?.fouls ?? null, fe: C.eu?.fouls ?? null, C, _click: id}));
+  const el = sortable('xTable', rows, [{k:'name', l:'Διαιτητής', t:1, html: r => esc(r.name)}, {k:'country', l:'Χώρα', html: r => esc(r.country)},
+    {k:'league', l:'Πρωτάθλημα', html: r => esc(r.league) || '<span class="mut">–</span>'}, {k:'dom', l:'Εγχώριο', html: r => cc(r.C.dom)},
+    {k:'ucl', l:'Champions', html: r => cc(r.C.ucl)}, {k:'uel', l:'Europa', html: r => cc(r.C.uel)}, {k:'uecl', l:'Conference', html: r => cc(r.C.uecl)},
+    {k:'eu', l:'Ευρώπη σύνολο', html: r => cc(r.C.eu)}, {k:'diff', l:'Διαφορά', html: r => r.diff == null ? '<span class="mut">–</span>' : `<span class="dif ${r.diff > 0 ? 'up' : 'dn'}">${r.diff > 0 ? '+' : ''}${fmt(r.diff, 2)}</span>`},
+    {k:'fd', l:'Φάουλ εγχ.', f: v => fmt(v, 1)}, {k:'fe', l:'Φάουλ Ευρώπη', f: v => fmt(v, 1)}], 'diff');
+  el.querySelector('tbody').onclick = e => { const tr = e.target.closest('tr[data-click]'); if (tr) showRefComp(+tr.dataset.click); };
+}
+function showRefComp(id) {
+  const C = refComp(id); if (!C) return;
+  const rows = C.rows.slice().sort((a, b) => (UEFA[a.lg] ? 1 : 0) - (UEFA[b.lg] ? 1 : 0) || a.league.localeCompare(b.league) || b.season.localeCompare(a.season));
+  $('#xDetail').innerHTML = `<h3 class="round">${esc(C.name)} · ${esc(C.country)} · ανά διοργάνωση και σεζόν</h3><div class="box scroll"><table><thead><tr><th class="t">Διοργάνωση</th><th>Σεζόν</th><th>Αγ</th><th>Κάρτες/αγ</th><th>Κίτρινες/αγ</th><th>Κόκκινες</th><th>Φάουλ/αγ</th><th>Πέναλτι/αγ</th></tr></thead><tbody>${
+    rows.map(r => { const o = sumRows([r]); return `<tr><td class="t">${UEFA[r.lg] ? '<span class="eu">UEFA</span> ' : ''}${esc(r.league)}</td><td>${esc(r.season)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.cards, 2)}</td><td class="num">${fmt(o.yellow, 2)}</td><td class="num">${o.red}</td><td class="num">${fmt(o.fouls, 1)}</td><td class="num">${fmt(o.pens, 2)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  $('#xDetail').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 function showRef(id) {
   const r = REFS.find(x => x.id === id); if (!r) return;
@@ -569,6 +614,11 @@ function refInfo(refId) {
     cH: av(m => val(m, 'cards', 0)), cA: av(m => val(m, 'cards', 1)), fouls: av(m => tot(m, 'fouls')), pens: ms.reduce((a, m) => a + (tot(m, 'penalties') || 0), 0),
     o35: cards.length ? cards.filter(v => v > 3.5).length / cards.length : null, o45: cards.length ? cards.filter(v => v > 4.5).length / cards.length : null};
 }
+function refCompRows(id, rr) {
+  const C = refComp(id); if (!C) return '';
+  return `<tr><td class="t" colspan="2"><span class="subh">ΑΝΑ ΔΙΟΡΓΑΝΩΣΗ · 3 ΣΕΖΟΝ</span></td></tr>${C.dom ? rr(`Εγχώριο · ${esc(C.dom.name)}`, cc(C.dom)) : ''}${C.ucl ? rr('Champions League', cc(C.ucl)) : ''}${C.uel ? rr('Europa League', cc(C.uel)) : ''}${C.uecl ? rr('Conference League', cc(C.uecl)) : ''}${
+    C.dom && C.eu ? rr('Διαφορά Ευρώπη − εγχ.', `<span class="dif ${C.eu.cards > C.dom.cards ? 'up' : 'dn'}">${C.eu.cards > C.dom.cards ? '+' : ''}${fmt(C.eu.cards - C.dom.cards, 2)}</span>`) : ''}`;
+}
 function estRows(E, keys, sel) {
   return keys.map(([k, l, d]) => { const e = E[k], c = (sd, cls) => `data-k="${k}" data-side="${sd}" class="${k === sel.k ? 'sel ' : ''}${k === sel.k && sd === sel.side && cls !== 'el' ? 'on ' : ''}${cls}"`;
     return `<div ${c('h', 'el')} role="button" tabindex="0">${esc(l)}</div><div ${c('h', 'ev')} role="button" tabindex="0">${fmt(e.h, d)}</div><div ${c('t', 'ev tot')} role="button" tabindex="0">${fmt(e.t, d)}</div><div ${c('a', 'ev')} role="button" tabindex="0">${fmt(e.a, d)}</div>`; }).join('');
@@ -595,7 +645,7 @@ function renderUpcoming() {
     const refTbl = !m.ref ? '<p class="empty">Δεν έχει οριστεί ακόμα διαιτητής.<br>Η εκτίμηση βγαίνει μόνο από τις ομάδες.</p>'
       : !R.n ? `<p class="empty">${esc(m.ref.name)}<br>Χωρίς αγώνες στη βάση μας.</p>`
       : `<table class="dt"><thead><tr><th class="t" colspan="2">${esc(m.ref.name)}</th></tr></thead><tbody>${rr('Αγώνες', R.n)}${rr('Κάρτες / αγ.', fmt(R.cards, 2))}${rr('Κίτρινες / αγ.', fmt(R.yellow, 2))}${rr('Κόκκινες (σύνολο)', R.red)}
-        ${rr('Κάρτες γηπ. / φιλ.', `${fmt(R.cH, 2)} / ${fmt(R.cA, 2)}`)}${rr('Over 3,5 κάρτες', pct(R.o35))}${rr('Over 4,5 κάρτες', pct(R.o45))}${rr('Φάουλ / αγ.', fmt(R.fouls, 1))}${rr('Πέναλτι (σύνολο)', R.pens)}</tbody></table>`;
+        ${rr('Κάρτες γηπ. / φιλ.', `${fmt(R.cH, 2)} / ${fmt(R.cA, 2)}`)}${rr('Over 3,5 κάρτες', pct(R.o35))}${rr('Over 4,5 κάρτες', pct(R.o45))}${rr('Φάουλ / αγ.', fmt(R.fouls, 1))}${rr('Πέναλτι (σύνολο)', R.pens)}${refCompRows(m.ref.id, rr)}</tbody></table>`;
     const formula = m.ref && R && R.n ? `33% ${esc(m.ref.name)} · 33% ${esc(th.short)} · 33% ${esc(ta.short)}` : `50% ${esc(th.short)} · 50% ${esc(ta.short)}`;
     return `<div class="card">${mRow(m)}
       <div class="blk" data-b="main"><div class="est">${estHead(th, ta)}${estRows(E, MAIN, s1)}</div><div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>
@@ -687,6 +737,7 @@ $('#themeToggle').onclick = () => {
   document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} syncTheme();
 };
 syncTheme();
+getJSON('data/referees.json').then(d => { RX = d; if (D) { renderRefs(); renderUpcoming(); } }).catch(() => {});
 load(comp, season);
 }
 </script>
