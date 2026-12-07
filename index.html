@@ -131,7 +131,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
 </style>
 <main id="main">
-  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Οι εκτιμήσεις βγαίνουν από τους τελευταίους αγώνες που διαλέγεις (L5/L10/L15/ΟΛΟΙ, και από τις 3 σεζόν). Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος. Κάρτες &amp; φάουλ: 33% διαιτητής, 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα το νούμερο μιας ομάδας για μπάρες αγώνα-αγώνα.</p>
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Οι εκτιμήσεις βγαίνουν από τους τελευταίους αγώνες που διαλέγεις (L5/L10/L15/ΟΛΟΙ, και από τις 3 σεζόν). Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα, 50% ό,τι δέχεται ο αντίπαλος. Κάρτες &amp; φάουλ: 33% διαιτητής (όλα τα ευρωπαϊκά του ματς των 3 σεζόν, Champions + Europa), 33% αγώνες γηπεδούχου, 33% αγώνες φιλοξενούμενου. Πάτα το νούμερο μιας ομάδας για μπάρες αγώνα-αγώνα.</p>
     <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
     <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
@@ -513,8 +513,7 @@ function side(id, venue) {
   return k => r[k];
 }
 function refStat(refId, k) {
-  let ms = POOL.filter(m => m.ref.id === refId && (withQ || !m.q)).sort((x, y) => y.date - x.date);
-  if (WIN) ms = ms.slice(0, WIN);
+  const ms = POOL.filter(m => m.ref.id === refId);
   const v = ms.map(m => tot(m, k)).filter(x => x != null);
   return v.length ? {avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length} : null;
 }
@@ -606,9 +605,9 @@ $('#upList').addEventListener('click', e => {
 });
 $('#upList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.est [data-k], .bars .b')) e.target.click(); });
 // Διαιτητής: όλα τα νούμερα από τους τελευταίους N αγώνες του (L5/L10/L15/ΟΛΟΙ), από όλες τις σεζόν
+// Διαιτητής: πάντα όλα τα ευρωπαϊκά του ματς των 3 σεζόν (Champions + Europa, και προκριματικά), όχι L5/L10
 function refInfo(refId) {
-  let ms = POOL.filter(m => m.ref.id === refId && (withQ || !m.q)).sort((x, y) => y.date - x.date);
-  if (WIN) ms = ms.slice(0, WIN);
+  const ms = POOL.filter(m => m.ref.id === refId);
   const av = f => mean(ms.map(f)), cards = ms.map(m => tot(m, 'cards')).filter(x => x != null);
   return {n: ms.length, cards: av(m => tot(m, 'cards')), yellow: av(m => tot(m, 'yellow')), red: ms.reduce((a, m) => a + (tot(m, 'red') || 0), 0),
     cH: av(m => val(m, 'cards', 0)), cA: av(m => val(m, 'cards', 1)), fouls: av(m => tot(m, 'fouls')), pens: ms.reduce((a, m) => a + (tot(m, 'penalties') || 0), 0),
@@ -644,7 +643,7 @@ function renderUpcoming() {
     const rr = (l, v) => `<tr><td class="t">${l}</td><td class="num">${v}</td></tr>`;
     const refTbl = !m.ref ? '<p class="empty">Δεν έχει οριστεί ακόμα διαιτητής.<br>Η εκτίμηση βγαίνει μόνο από τις ομάδες.</p>'
       : !R.n ? `<p class="empty">${esc(m.ref.name)}<br>Χωρίς αγώνες στη βάση μας.</p>`
-      : `<table class="dt"><thead><tr><th class="t" colspan="2">${esc(m.ref.name)}</th></tr></thead><tbody>${rr('Αγώνες', R.n)}${rr('Κάρτες / αγ.', fmt(R.cards, 2))}${rr('Κίτρινες / αγ.', fmt(R.yellow, 2))}${rr('Κόκκινες (σύνολο)', R.red)}
+      : `<table class="dt"><thead><tr><th class="t" colspan="2">${esc(m.ref.name)}</th></tr></thead><tbody>${rr('Αγώνες (Champions + Europa, 3 σεζόν)', R.n)}${rr('Κάρτες / αγ.', fmt(R.cards, 2))}${rr('Κίτρινες / αγ.', fmt(R.yellow, 2))}${rr('Κόκκινες (σύνολο)', R.red)}
         ${rr('Κάρτες γηπ. / φιλ.', `${fmt(R.cH, 2)} / ${fmt(R.cA, 2)}`)}${rr('Over 3,5 κάρτες', pct(R.o35))}${rr('Over 4,5 κάρτες', pct(R.o45))}${rr('Φάουλ / αγ.', fmt(R.fouls, 1))}${rr('Πέναλτι (σύνολο)', R.pens)}${refCompRows(m.ref.id, rr)}</tbody></table>`;
     const formula = m.ref && R && R.n ? `33% ${esc(m.ref.name)} · 33% ${esc(th.short)} · 33% ${esc(ta.short)}` : `50% ${esc(th.short)} · 50% ${esc(ta.short)}`;
     return `<div class="card">${mRow(m)}
@@ -693,11 +692,15 @@ function load(c, s) {
   D = null; $('#upd').textContent = 'Φόρτωση δεδομένων…'; clear();
   const list = s === 'all' ? SEASONS : SEASONS.filter(x => x[0] === s);
   // φορτώνονται πάντα και οι 3 σεζόν: οι διαιτητές στις εκτιμήσεις μετρούν όλο το ιστορικό τους
-  Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(tagSeason))).then(res => {
+  // και η άλλη διοργάνωση: ο διαιτητής μετράει όλα τα ευρωπαϊκά του ματς (Champions + Europa, 3 σεζόν)
+  const other = c === 'ucl' ? 'uel' : 'ucl';
+  const pOther = Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${other}${suf}.json`).then(tagSeason)));
+  Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(tagSeason))).then(async res => {
+    const resO = await pOther;
     if (id !== loadId) return;
-    const all = res.map(r => r.status === 'fulfilled' ? r.value : null);
+    const all = res.map(r => r.status === 'fulfilled' ? r.value : null), allO = resO.map(r => r.status === 'fulfilled' ? r.value : null);
     ALLM = all.filter(Boolean).flatMap(d => d.matches).filter(m => m.done);
-    POOL = ALLM.filter(m => m.ref);
+    POOL = [...ALLM, ...allO.filter(Boolean).flatMap(d => d.matches).filter(m => m.done)].filter(m => m.ref);
     const ok = all.filter((d, i) => d && (s === 'all' || SEASONS[i][0] === s));
     if (!ok.length) { $('#upd').textContent = `Δεν υπάρχουν ακόμα δεδομένα για ${COMPS[c]} ${s === 'all' ? '' : sLabel(s)}. Τρέξε το GitHub Action «Ενημέρωση δεδομένων».`; return; }
     T = Object.assign({}, ...all.filter(Boolean).reverse().map(d => d.teams || {})); // ονόματα ομάδων από όλες τις σεζόν
