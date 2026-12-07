@@ -1,9 +1,10 @@
 // Τραβάει δεδομένα Champions League (data/ucl.json) και Europa League (data/uel.json) από το Sportmonks API v3.
 // Τρέχει από το GitHub Action. Χρειάζεται το SPORTMONKS_TOKEN (GitHub Secret).
-// Προαιρετικά: SEASON_NAME (default 2026/2027).
+// Σεζόν: η πρώτη του SEASONS είναι η τρέχουσα και ενημερώνεται κάθε μέρα (data/ucl.json).
+// Οι προηγούμενες (data/ucl-2025-2026.json κ.λπ.) κατεβαίνουν μία φορά· με REFRESH_PAST=1 ξανακατεβαίνουν.
 // Για δοκιμή χωρίς API: MOCK_DIR=φάκελος με αποθηκευμένες απαντήσεις.
 
-import { writeFile, readFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, mkdir, access } from 'node:fs/promises';
 
 const BASE = 'https://api.sportmonks.com/v3/football';
 const TOKEN = process.env.SPORTMONKS_TOKEN;
@@ -11,7 +12,8 @@ const COMPS = [
   { code: 'ucl', id: 2, name: 'UEFA Champions League' },
   { code: 'uel', id: 5, name: 'UEFA Europa League' },
 ];
-const SEASON_NAME = process.env.SEASON_NAME || '2026/2027';
+const SEASONS = (process.env.SEASONS || '2026/2027,2025/2026,2024/2025').split(',').map(x => x.trim()).filter(Boolean);
+const REFRESH_PAST = process.env.REFRESH_PAST === '1';
 const MOCK_DIR = process.env.MOCK_DIR;
 const OUT_DIR = process.env.OUT_DIR || 'data';
 
@@ -64,10 +66,11 @@ async function apiAll(path, params = {}) {
   return out;
 }
 
-async function findSeason(LEAGUE_ID) {
-  const { data } = await api(`/leagues/${LEAGUE_ID}`, { include: 'seasons' });
+const leagueCache = {};
+async function findSeason(LEAGUE_ID, SEASON_NAME, current) {
+  const { data } = leagueCache[LEAGUE_ID] ||= await api(`/leagues/${LEAGUE_ID}`, { include: 'seasons' });
   const seasons = data.seasons || [];
-  const s = seasons.find(x => x.name === SEASON_NAME) || seasons.find(x => x.is_current);
+  const s = seasons.find(x => x.name === SEASON_NAME) || (current ? seasons.find(x => x.is_current) : null);
   if (!s) throw new Error(`Δεν βρέθηκε η σεζόν ${SEASON_NAME} για το league ${LEAGUE_ID}. Έλεγξε ότι το πλάνο σου περιλαμβάνει αυτή τη διοργάνωση.`);
   return { id: s.id, name: s.name, league: data.name, leagueLogo: data.image_path };
 }
@@ -114,8 +117,8 @@ function normalizeFixture(fx, teams) {
   return m;
 }
 
-async function run(comp) {
-  const season = await findSeason(comp.id);
+async function run(comp, seasonName, file, current) {
+  const season = await findSeason(comp.id, seasonName, current);
   console.log(`${comp.name} · σεζόν ${season.name} (id ${season.id})`);
 
   const fixtures = await apiAll('/fixtures', {
@@ -159,13 +162,19 @@ async function run(comp) {
     teams, standings, players, matches,
   };
   await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(`${OUT_DIR}/${comp.code}.json`, JSON.stringify(out));
-  console.log(`${comp.code} OK: ${matches.filter(m => m.done).length} ολοκληρωμένοι, ${matches.filter(m => !m.done).length} επόμενοι, ${Object.keys(teams).length} ομάδες, ${calls} κλήσεις API.`);
+  await writeFile(file, JSON.stringify(out));
+  console.log(`${file} OK: ${matches.filter(m => m.done).length} ολοκληρωμένοι, ${matches.filter(m => !m.done).length} επόμενοι, ${Object.keys(teams).length} ομάδες, ${calls} κλήσεις API.`);
 }
 
 // Κάθε διοργάνωση ξεχωριστά: αν αποτύχει η μία, η άλλη ενημερώνεται κανονικά.
-let failed = 0;
+let failed = 0, tried = 0;
 for (const comp of COMPS) {
-  try { await run(comp); } catch (e) { failed++; console.error(`${comp.name}: ${e.message}`); }
+  for (const [i, name] of SEASONS.entries()) {
+    const current = i === 0;
+    const file = `${OUT_DIR}/${comp.code}${current ? '' : '-' + name.replace('/', '-')}.json`;
+    if (!current && !REFRESH_PAST && await access(file).then(() => true, () => false)) { console.log(`${file}: υπάρχει ήδη, παραλείπεται`); continue; }
+    tried++;
+    try { await run(comp, name, file, current); } catch (e) { failed++; console.error(`${comp.name} ${name}: ${e.message}`); }
+  }
 }
-if (failed === COMPS.length) process.exit(1);
+if (tried && failed === tried) process.exit(1);
