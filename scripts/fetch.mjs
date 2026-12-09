@@ -23,11 +23,12 @@ const STAT_TYPES = {
   53: 'goalKicks', 55: 'freeKicks', 60: 'throwIns', 56: 'fouls', 51: 'offsides',
   80: 'passes', 81: 'passesOk', 45: 'possession', 84: 'yellow', 83: 'red', 85: 'yellowRed',
   47: 'penalties', 79: 'assists', 57: 'saves',
+  43: 'attacks', 44: 'dangerous', 49: 'shotsIn', 50: 'shotsOut', // για το «έξυπνο» μοντέλο
 };
 const FINISHED = new Set(['FT', 'AET', 'FT_PEN', 'AWARDED']);
 // Γεγονότα αγώνα που κρατάμε: γκολ, αυτογκόλ, πέναλτι, κόκκινη, 2η κίτρινη
 const EVENT_TYPES = { 14: 'g', 15: 'og', 16: 'p', 20: 'r', 21: 'yr' };
-const DATA_VERSION = 2; // 2 = με γεγονότα (λεπτά γκολ, κόκκινες). Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
+const DATA_VERSION = 3; // 2 = γεγονότα, 3 = επιθέσεις / επικίνδυνες επιθέσεις / σουτ εντός-εκτός περιοχής. Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
 
 if (!TOKEN && !MOCK_DIR) {
   console.error('Λείπει το SPORTMONKS_TOKEN. Βάλ\' το στο GitHub: Settings → Secrets and variables → Actions.');
