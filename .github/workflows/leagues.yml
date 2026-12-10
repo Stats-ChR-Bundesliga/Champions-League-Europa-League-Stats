@@ -1,0 +1,34 @@
+name: Εγχώρια πρωταθλήματα
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: leagues
+  cancel-in-progress: false
+
+jobs:
+  leagues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Λήψη εγχώριων πρωταθλημάτων από Sportmonks
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+        run: node scripts/fetch-leagues.mjs
+      - name: Αποθήκευση στο repo
+        run: |
+          git config user.name "ucl-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/leagues/*.json
+          git diff --cached --quiet || git commit -m "Εγχώρια πρωταθλήματα $(date -u +%F)"
+          git pull --rebase
+          git push
