@@ -600,61 +600,63 @@ function smartTeam(k, atk, dfn, venueF) {
 const SH = {K: 10, W: 3, KD: 10, BETA: 0.7, VAR: 1.9};
 const DOM_LG = ['epl', 'laliga', 'seriea', 'bundesliga', 'superleague'];
 let DOM = {}, DOM_LGN = {};
+const MK = EST.map(x => x[0]).filter(k => k !== 'possession');   // στατιστικά που περνάνε από τον τύπο
 function loadDomestic() {
   const files = DOM_LG.flatMap(lg => SEASONS.map(([n]) => `data/leagues/${lg}-${n.replace('/', '-')}.json`));
   return Promise.allSettled(files.map(f => getJSON(f))).then(res => {
     const out = {}, names = {};
     for (const r of res) {
       if (r.status !== 'fulfilled') continue;
-      const d = r.value, ms = (d.matches || []).filter(m => m.done && m.s?.shots && m.s.shots[0] != null && m.s.shots[1] != null);
+      const d = r.value, ms = (d.matches || []).filter(m => m.done && m.s && Object.keys(m.s).length);
       if (!ms.length) continue;
-      const G = {h: 0, a: 0};
-      for (const m of ms) { G.h += m.s.shots[0]; G.a += m.s.shots[1]; }
-      G.h /= ms.length; G.a /= ms.length;
+      const G = {};   // μ.ο. ανά στατιστικό, εντός/εκτός, για αυτό το πρωτάθλημα-σεζόν
+      for (const k of MK) { let h = 0, a = 0, n = 0; for (const m of ms) { const x = val(m, k, 0), y = val(m, k, 1); if (x == null || y == null) continue; h += x; a += y; n++; } if (n) G[k] = {h: h / n, a: a / n}; }
       for (const m of ms) for (const sd of [0, 1]) {
-        const t = sd ? m.a : m.h;
-        (out[t] ||= []).push({date: m.date, season: d.season, att: m.s.shots[sd] / (sd ? G.a : G.h), def: m.s.shots[1 - sd] / (sd ? G.h : G.a)});
+        const t = sd ? m.a : m.h, r = {};
+        for (const k of MK) { const g = G[k], x = val(m, k, sd), y = val(m, k, 1 - sd); if (!g || x == null || y == null || !g.h || !g.a) continue; r[k] = [x / (sd ? g.a : g.h), y / (sd ? g.h : g.a)]; }
+        (out[t] ||= []).push({date: m.date, season: d.season, r});
         names[t] = d.league;
       }
     }
-    DOM = out; DOM_LGN = names; SHC.k = null;
+    DOM = out; DOM_LGN = names; for (const k in SHC) delete SHC[k];
   });
 }
-function domRating(t, date, season) {
+function domRating(t, k, date, season) {
   const L = DOM[t]; if (!L) return null;
   let sa = 0, sd = 0, w = 0, n = 0;
-  for (const e of L) { if (e.date >= date - 3 * 3600e3) continue; const ww = e.season === season ? SH.W : 1; sa += ww * e.att; sd += ww * e.def; w += ww; n++; }
+  for (const e of L) { const v = e.r[k]; if (!v || e.date >= date - 3 * 3600e3) continue; const ww = e.season === season ? SH.W : 1; sa += ww * v[0]; sd += ww * v[1]; w += ww; n++; }
   return n ? {att: (sa + SH.KD) / (w + SH.KD), def: (sd + SH.KD) / (w + SH.KD), n, lg: DOM_LGN[t]} : null;
 }
-const SHC = {k: null};
-function shotsBase() {
-  // ματς της διοργάνωσης με σουτ (χωρίς προκριματικά) και μέσοι όροι ανά σεζόν εντός/εκτός
+const SHC = {};
+function statBase(k) {
+  // ματς της διοργάνωσης με το στατιστικό (χωρίς προκριματικά) και μέσοι όροι ανά σεζόν εντός/εκτός
   const key = ALLM.length + ':' + Object.keys(DOM).length;
-  if (SHC.k === key) return SHC;
-  const ms = ALLM.filter(m => !m.q && m.s?.shots && m.s.shots[0] != null && m.s.shots[1] != null), g = {};
-  for (const m of ms) { const o = g[m.season] ||= {h: 0, a: 0, n: 0}; o.h += m.s.shots[0]; o.a += m.s.shots[1]; o.n++; }
-  for (const k in g) { g[k].h /= g[k].n; g[k].a /= g[k].n; }
-  return Object.assign(SHC, {k: key, ms, g});
+  if (SHC[k]?.key === key) return SHC[k];
+  const ms = [], g = {};
+  for (const m of ALLM) { if (m.q) continue; const x = val(m, k, 0), y = val(m, k, 1); if (x == null || y == null) continue; ms.push({m, v: [x, y]}); const o = g[m.season] ||= {h: 0, a: 0, n: 0}; o.h += x; o.a += y; o.n++; }
+  for (const s in g) { g[s].h /= g[s].n; g[s].a /= g[s].n; }
+  return SHC[k] = {key, ms, g};
 }
-function shotsLevel(g, season) {
+function statLevel(g, season) {
   // αν φέτος έχουν παιχτεί λίγα ματς, ο μέσος όρος ανακατεύεται με τον περσινό
   const i = SEASONS.findIndex(x => x[0] === season), cur = g[season], prev = g[SEASONS[i + 1]?.[0]];
   if (!cur) return prev || null;
   if (!prev || cur.n >= 18) return cur;
   return {h: (cur.h * cur.n + prev.h * 18) / (cur.n + 18), a: (cur.a * cur.n + prev.a * 18) / (cur.n + 18), n: cur.n};
 }
-function shotsModel(m) {
-  const {ms, g} = shotsBase(), season = m.season || SEASONS[0][0], L = shotsLevel(g, season);
-  if (!L) return null;
-  const before = ms.filter(x => x.date < m.date - 3 * 3600e3);
+function statModel(m, k) {
+  const {ms, g} = statBase(k), season = m.season || SEASONS[0][0], L = statLevel(g, season);
+  if (!L || !L.h || !L.a) return null;
   const rate = (t, att) => {
     let s = 0, w = 0, n = 0;
-    for (const x of before) {
+    for (const {m: x, v} of ms) {
       if (x.h !== t && x.a !== t) continue;
-      const sd = x.h === t ? 0 : 1, G = g[x.season], v = att ? x.s.shots[sd] : x.s.shots[1 - sd], b = att ? (sd ? G.a : G.h) : (sd ? G.h : G.a), ww = x.season === season ? SH.W : 1;
-      s += ww * v / b; w += ww; n++;
+      if (x.date >= m.date - 3 * 3600e3) continue;
+      const sd = x.h === t ? 0 : 1, G = g[x.season], b = att ? (sd ? G.a : G.h) : (sd ? G.h : G.a), ww = x.season === season ? SH.W : 1;
+      if (!b) continue;
+      s += ww * (att ? v[sd] : v[1 - sd]) / b; w += ww; n++;
     }
-    const d = domRating(t, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
+    const d = domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
     return {r: (s + SH.K * prior) / (w + SH.K), n, prior, dom: d};
   };
   const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
@@ -675,14 +677,10 @@ function estimate(m) {
     const h = H(k), a = A(k), av = (o, f) => o && o.c ? (f ? o.f : o.a) / o.c : null;
     const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
     let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null, sm = null;
-    if (MODEL === 'smart' && k === 'shots') {
-      const v = shotsModel(m);
+    if (MODEL === 'smart' && k !== 'possession') {
+      const v = statModel(m, k);
       if (v) { eh = v.h.exp; ea = v.a.exp; total = eh + ea; sm = v; }
-    } else if (MODEL === 'smart' && k !== 'possession') {
-      // στο ΕΝΤΟΣ/ΕΚΤΟΣ τα νούμερα είναι ήδη ανά έδρα, οπότε δεν ξαναμπαίνει ο συντελεστής έδρας
-      const LG = league(k), fH = VEN === 'split' ? 1 : LG.home, fA = VEN === 'split' ? 1 : LG.away;
-      const sh = smartTeam(k, H, A, fH), sa = smartTeam(k, A, H, fA);
-      if (sh && sa) { eh = sh.exp; ea = sa.exp; total = eh + ea; sm = {h: sh, a: sa}; }
+
     }
     if (REF_STATS.has(k)) {
       const th = hf != null && ha != null ? hf + ha : null, ta = af != null && aa != null ? af + aa : null, r = m.ref ? refStat(m.ref.id, k) : null;
@@ -935,7 +933,7 @@ function modelInfo(m, k, E) {
     const row = (t, x, opp) => `<tr><td class="t">${esc(t.short)}</td><td class="num">${pr(x.att)}</td><td class="num"><b>${fmt(x.att.r, 2)}</b><small class="mut"> (${x.att.n})</small></td><td class="num">${pr(opp.def)}</td><td class="num"><b>${fmt(opp.def.r, 2)}</b><small class="mut"> (${opp.def.n})</small></td><td class="num"><b>${fmt(x.exp, d)}</b></td></tr>`;
     const lg = [m.h, m.a].map(id => DOM_LGN[id] ? `${esc(team(id).short)}: ${esc(DOM_LGN[id])}` : `${esc(team(id).short)}: χωρίς εγχώρια (ξεκινά από 1,00)`).join(' · ');
     return `<details class="mi"><summary>Πώς βγήκε · μοντέλο <b>έξυπνο</b></summary><div class="scroll"><table class="dt"><thead><tr><th class="t"></th><th>Εκκίνηση επίθ.</th><th>Επίθεση</th><th>Εκκίνηση άμυνας αντ.</th><th>Άμυνα αντ.</th><th>Εκτίμηση</th></tr></thead><tbody>${row(team(m.h), v.h, v.a)}${row(team(m.a), v.a, v.h)}</tbody></table></div>
-    <p class="note">Σουτ = μ.ο. διοργάνωσης × επίθεση × άμυνα αντιπάλου. Μ.ο. φέτος: <b>${fmt(v.L.h, 2)}</b> γηπεδούχος / <b>${fmt(v.L.a, 2)}</b> φιλοξενούμενος. Επίθεση και άμυνα βγαίνουν από όλα τα ευρωπαϊκά ματς της ομάδας (φετινά ×3, παλιότερα ×1, σε παρένθεση πόσα), «τραβηγμένα» με βάρος ${SH.K} ματς προς το σημείο εκκίνησης. Εκκίνηση = 1 + ${fmt(SH.BETA, 1)} × (εγχώριο rating − 1) για ομάδες των 5 πρωταθλημάτων, αλλιώς 1,00. ${lg}. Δεν επηρεάζεται από τα L5/L10 και ΕΝΤΟΣ/ΕΚΤΟΣ (στις δοκιμές βγήκαν χειρότερα).</p></details>`;
+    <p class="note">${esc(l)} = μ.ο. διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου (πόσα κάνει / πόσα επιτρέπει).${REF_STATS.has(k) ? ' Το σύνολο ανακατεύεται μετά: 2/3 ομάδες + 1/3 διαιτητής.' : ''} Μ.ο. φέτος: <b>${fmt(v.L.h, 2)}</b> γηπεδούχος / <b>${fmt(v.L.a, 2)}</b> φιλοξενούμενος. Επίθεση και άμυνα βγαίνουν από όλα τα ευρωπαϊκά ματς της ομάδας (φετινά ×3, παλιότερα ×1, σε παρένθεση πόσα), «τραβηγμένα» με βάρος ${SH.K} ματς προς το σημείο εκκίνησης. Εκκίνηση = 1 + ${fmt(SH.BETA, 1)} × (εγχώριο rating − 1) για ομάδες των 5 πρωταθλημάτων, αλλιώς 1,00. ${lg}.${k === 'shots' ? '' : ' Ίδιος τύπος με τα σουτ: δοκιμασμένος μόνο στα σουτ για την ώρα.'} Δεν επηρεάζεται από τα L5/L10 και ΕΝΤΟΣ/ΕΚΤΟΣ (στις δοκιμές βγήκαν χειρότερα).</p></details>`;
   }
   const row = (t, x) => `<tr><td class="t">${esc(t.short)}</td><td class="num">${fmt(x.baseF, 2)}<small class="mut"> (${x.nA})</small></td><td class="num">${fmt(x.baseC, 2)}<small class="mut"> (${x.nD})</small></td><td class="num">${fmt(x.attack, 2)}</td><td class="num">${fmt(x.defense, 2)}</td><td class="num">×${fmt(x.venueF, 2)}</td>${k === 'shots' ? `<td class="num">${x.da == null ? '–' : fmt(x.da, 1)}</td><td class="num">${x.ratio == null ? '–' : pct(x.ratio)} ×${fmt(x.style, 2)}</td>` : ''}<td class="num"><b>${fmt(x.exp, d)}</b></td></tr>`;
   const LG = league(k);
