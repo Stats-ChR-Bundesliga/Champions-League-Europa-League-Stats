@@ -177,6 +177,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .chd{display:flex;align-items:center;gap:6px;padding-right:12px}.chd .mrow{flex:1;min-width:0}
 .ctog{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:600 20px/1 "IBM Plex Mono",monospace;cursor:pointer}
 .ctog:hover{border-color:var(--accent);color:var(--accent)}.card.opened{border-color:rgba(18,230,173,.55)}
+.rline{margin:0 14px 10px;padding:8px 10px;border:1px solid var(--border,#2a2f45);border-radius:10px;font-size:12px;line-height:1.5;color:var(--text-dim)}.rline b{color:var(--text)}.rline .rn{font-weight:600;color:var(--accent)}.rline small{color:var(--text-faint)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;padding:0 14px 14px}
 .tlab{grid-column:1/-1;font-size:11px;color:var(--text-faint)}.tlab b{color:var(--text-dim);font-family:"IBM Plex Mono",monospace}.tlab b.acc{color:var(--accent)}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:stretch;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:7px 8px;cursor:pointer;text-align:center;color:var(--text);min-height:54px}
@@ -947,6 +948,30 @@ function tileHTML(m, E, k, open) {
   const body = k === 'possession' ? `${val(e.h, 'h')}<i>–</i>${val(e.a, 'a')}` : `${val(e.h, 'h')}${val(e.t, 't', 'tt')}${val(e.a, 'a')}`;
   return `<button type="button" class="tile${open === k ? ' on' : ''}${REF_STATS.has(k) ? ' ref' : ''}" data-t="${k}" aria-expanded="${open === k}"><span class="tk">${TILE[k]}</span><span class="tv">${body}</span></button>`;
 }
+// Γραμμή διαιτητή κάτω από κάθε αγώνα: όνομα, αγώνες στην Ευρώπη και στο πρωτάθλημά του, και με ποιον ταυτίστηκε στο API-Football
+let AFX = null;
+function afDom(id) {
+  const k = AFX?.link?.[id], r = k && AFX.refs[k];
+  if (!r) return null;
+  // κύριο πρωτάθλημα: αυτό με τους περισσότερους αγώνες στη χώρα του διαιτητή
+  const by = {};
+  for (const x of r.rows) (by[x.league + '|' + x.country] ||= []).push(x);
+  const best = Object.values(by).sort((a, b) => (b[0].country === r.country) - (a[0].country === r.country) || b.reduce((s, x) => s + x.matches, 0) - a.reduce((s, x) => s + x.matches, 0))[0];
+  const n = best.reduce((s, x) => s + x.matches, 0), fN = best.reduce((s, x) => s + x.foulsN, 0);
+  return {name: r.name, country: r.country, league: best[0].league, n, all: r.rows.reduce((s, x) => s + x.matches, 0),
+    cards: (best.reduce((s, x) => s + x.yellow + x.red, 0)) / n, fouls: fN ? best.reduce((s, x) => s + x.fouls, 0) / fN : null};
+}
+function refLine(m) {
+  if (!m.ref) return '<div class="rline">Διαιτητής: <b>δεν έχει οριστεί ακόμα</b> <small>· ελέγχεται κάθε μέρα</small></div>';
+  const C = refComp(m.ref.id), A = afDom(m.ref.id), eu = C?.eu, dom = C?.dom;
+  const part = [];
+  part.push(`Ευρώπη: <b>${eu ? eu.n : 0}</b> αγ.${eu ? ` · ${fmt(eu.cards, 2)} κάρτες/αγ` : ''}`);
+  if (dom) part.push(`${esc(dom.name)}: <b>${dom.n}</b> αγ. · ${fmt(dom.cards, 2)} κάρτες/αγ`);
+  else if (A) part.push(`${esc(A.league)}: <b>${A.n}</b> αγ. · ${fmt(A.cards, 2)} κάρτες/αγ`);
+  else part.push('Εγχώριο: <b>–</b>');
+  const src = dom ? 'εγχώρια από Sportmonks' : A ? `εγχώρια από API-Football ως «${esc(A.name)}, ${esc(A.country)}»` : 'δεν βρέθηκαν εγχώρια ματς';
+  return `<div class="rline">Διαιτητής: <span class="rn">${esc(m.ref.name)}</span>${C?.country ? ` <small>(${esc(C.country)})</small>` : ''}<br>${part.join(' · ')}<br><small>3 σεζόν · ${src}</small></div>`;
+}
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
   const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα για ανάλυση</div>${EST.map(([k]) => tileHTML(m, E, k, open)).join('')}</div>`;
@@ -958,7 +983,7 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${refLine(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
@@ -1067,6 +1092,7 @@ $('#themeToggle').onclick = () => {
 };
 syncTheme();
 getJSON('data/referees.json').then(d => { RX = d; if (D) { renderRefs(); renderUpcoming(); } }).catch(() => {});
+getJSON('data/referees-af.json').then(d => { AFX = d; if (D) renderUpcoming(); }).catch(() => {});
 load(comp, season);
 }
 </script>
