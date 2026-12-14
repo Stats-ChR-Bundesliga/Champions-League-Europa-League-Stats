@@ -2,7 +2,8 @@ name: Ενημέρωση δεδομένων & δημοσίευση
 
 on:
   schedule:
-    - cron: '0 4 * * *'
+    - cron: '0 4 * * *'    # 06:00 Ελλάδα
+    - cron: '0 15 * * *'   # 17:00 Ελλάδα: ξανά, για διαιτητές που ορίζονται μέσα στη μέρα
   workflow_dispatch:
   push:
     branches: [main]
@@ -29,12 +30,18 @@ jobs:
         env:
           SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
         run: node scripts/fetch.mjs
+      - name: Διαιτητές από API-Football (μόνο τα καινούργια ματς)
+        continue-on-error: true
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: node scripts/fetch-referees-af.mjs
       - name: Αποθήκευση στο repo
         run: |
           git config user.name "ucl-stats-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/*.json
+          git add data/*.json data/af || true
           git diff --cached --quiet || git commit -m "Ενημέρωση δεδομένων $(date -u +%F)"
+          git pull --rebase
           git push
 
   deploy:
