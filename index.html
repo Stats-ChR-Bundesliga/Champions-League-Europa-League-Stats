@@ -89,7 +89,7 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
   <div class="toolbar">
     <div class="toolbar-row">
       <div class="comps" id="comps" role="group" aria-label="Διοργάνωση"><button type="button" data-c="ucl" aria-pressed="true">CHAMPIONS LEAGUE</button><button type="button" data-c="uel" aria-pressed="false">EUROPA LEAGUE</button></div>
-      <div class="comps" id="seasons" role="group" aria-label="Σεζόν"></div>
+      <div class="comps" id="seasons" role="group" aria-label="Σεζόν" hidden></div>
       <button type="button" class="qbtn" id="qBtn" aria-pressed="false" hidden>Χωρίς προκριματικά</button>
     </div>
     <nav class="tabs" id="tabs" aria-label="Ενότητες">
@@ -131,8 +131,8 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
 </style>
 <main id="main">
-  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Εκτίμηση (μοντέλο ΕΞΥΠΝΟ) = μέσος όρος διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου. Επίθεση και άμυνα βγαίνουν από ${v.ucl ? 'τα ματς league phase της ομάδας στο Champions League' : 'όλα τα ευρωπαϊκά ματς της ομάδας'} (φετινά ×3, παλιότερα ×1). Για ομάδες από Αγγλία, Ισπανία, Ιταλία, Γερμανία και Ελλάδα ξεκινούν από το εγχώριο rating τους, για τις υπόλοιπες από 1,00. Κάρτες &amp; φάουλ: 2/3 ομάδες + 1/3 διαιτητής. Τα L5/L10/L15/ΟΛΟΙ και ΕΝΤΟΣ/ΕΚΤΟΣ αλλάζουν μόνο τις μπάρες και τα ποσοστά ιστορικού. Πάτα ένα κουτάκι για ανάλυση και «Πώς βγήκε».</p>
-    <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div><span class="wlbl">ΜΟΝΤΕΛΟ</span><div class="seg" id="mdSeg"></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2>
+    <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div><div class="seg" id="mdSeg" hidden></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
     <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
     <div class="box scroll"><table id="tTable"></table></div><p class="note" id="tNote"></p></section>
@@ -177,6 +177,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .chd{display:flex;align-items:center;gap:6px;padding-right:12px}.chd .mrow{flex:1;min-width:0}
 .ctog{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:600 20px/1 "IBM Plex Mono",monospace;cursor:pointer}
 .ctog:hover{border-color:var(--accent);color:var(--accent)}.card.opened{border-color:rgba(18,230,173,.55)}
+[hidden]{display:none!important}
 .rline{margin:0 14px 10px;padding:8px 10px;border:1px solid var(--border,#2a2f45);border-radius:10px;font-size:12px;line-height:1.5;color:var(--text-dim)}.rline b{color:var(--text)}.rline .rn{font-weight:600;color:var(--accent)}.rline small{color:var(--text-faint)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;padding:0 14px 14px}
 .tlab{grid-column:1/-1;font-size:11px;color:var(--text-faint)}.tlab b{color:var(--text-dim);font-family:"IBM Plex Mono",monospace}.tlab b.acc{color:var(--accent)}
@@ -564,7 +565,7 @@ function refStat(refId, k) {
 }
 // ΜΟΝΤΕΛΟ: 'smart' = επίθεση × άμυνα με shrinkage, έδρα, επικίνδυνες επιθέσεις & στυλ (σουτ) · 'simple' = 50/50
 let MODEL = 'smart';
-try { if (localStorage.getItem('model') === 'simple') MODEL = 'simple'; } catch {}
+// πάντα ΕΞΥΠΝΟ (το ΑΠΛΟ μένει στον κώδικα για συγκρίσεις)
 const K_SHRINK = 5;
 // Μέσος όρος διοργάνωσης ανά ομάδα/ματς και συντελεστές έδρας, από τα δεδομένα (ίδια φίλτρα με τη σελίδα)
 const LGC = {};
@@ -822,7 +823,7 @@ function lineBox(m, k, side, E) {
   };
   return `<div class="lbox" data-k="${k}" data-side="${side}">
     <div class="lbh"><b>LINES ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · γράψε όποια θες: ανά ομάδα ή σύνολο</div>${sides.map(row).join('')}
-    <p class="note">Πιθανότητες ${e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl) ? 'από αρνητική διωνυμική κατανομή (σαν Poisson, αλλά με τη μεγαλύτερη διασπορά που έχουν τα σουτ στην πράξη)' : 'από κατανομή Poisson'} με μέσο όρο την εκτίμηση. Value = απόδοση × πιθανότητα − 1 (θετικό = η απόδοση είναι πάνω από τη δίκαιη). Το μοντέλο δεν ξέρει ενδεκάδες, τραυματισμούς ή κίνητρο: δες το value ως ένδειξη και διάβαζέ το μαζί με το ιστορικό. Ιστορικό ομάδας = ό,τι έκανε η ομάδα και ό,τι δέχτηκε ο αντίπαλος· ιστορικό συνόλου = τα συνολικά νούμερα στα ματς και των δύο ομάδων.</p></div>`;
+</div>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
@@ -854,7 +855,7 @@ function charts(m, k, E, side = 'h') {
   const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk), bk)}${bars(def, k, line, d, true, `· ${ag}`, ven(def), bk)}</div>`;
   const totals = () => `<div class="charts">${bars(m.h, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.h), bk, true)}${bars(m.a, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.a), bk, true)}</div>`;
   const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? totals() : pair(m.h, m.a, e.h);
-  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (H εντός, AW εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="cctl"><div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div><div class="seg wseg">${[['all', 'ΟΛΑ'], ['split', 'ΕΝΤΟΣ / ΕΚΤΟΣ']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VEN === v}">${t}</button>`).join('')}</div><div class="seg wseg">${[['smart', 'ΕΞΥΠΝΟ'], ['simple', 'ΑΠΛΟ']].map(([v, t]) => `<button type="button" data-md="${v}" aria-pressed="${MODEL === v}">${t}</button>`).join('')}</div></div></div>
+  return `<div class="chead"><b>${esc(l)}</b> · κάθε μπάρα ένας αγώνας (H εντός, AW εκτός) · γραμμή = εκτίμηση · αχνές = προηγούμενες σεζόν<div class="cctl"><div class="seg wseg">${WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('')}</div><div class="seg wseg">${[['all', 'ΟΛΑ'], ['split', 'ΕΝΤΟΣ / ΕΚΤΟΣ']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VEN === v}">${t}</button>`).join('')}</div></div></div>
   ${lineBox(m, k, side, E)}<div class="cbody">${circles(m, k, side, E)}${body}</div><div class="mdet"></div>`;
 }
 // Πατώντας μια μπάρα: σκορ, λεπτά γκολ, κόκκινες και όλα τα στατιστικά του αγώνα
@@ -967,7 +968,9 @@ function discPanel(m) {
   return `<div class="dgrid"><div class="dp"><div class="dk">Ομάδες</div>${teamsTbl}</div><div class="dp"><div class="dk">Διαιτητής</div>${refTbl}</div></div><p class="note dform">${formula}</p>`;
 }
 // «Πώς βγήκε»: τα κομμάτια του μοντέλου για το στατιστικό που άνοιξες
+const SHOW_MODEL_INFO = false;   // true = ξαναεμφανίζεται το «Πώς βγήκε»
 function modelInfo(m, k, E) {
+  if (!SHOW_MODEL_INFO) return '';
   const e = E[k], [, l, d] = EST.find(x => x[0] === k);
   if (k === 'possession') return '';
   if (!e.sm) return `<p class="note mi">Μοντέλο: <b>απλό</b> · ${esc(l)} = 50% ό,τι κάνει η ομάδα + 50% ό,τι δέχεται ο αντίπαλος${REF_STATS.has(k) ? ' · σύνολο = 33% διαιτητής + 33% ματς κάθε ομάδας' : ''}.</p>`;
@@ -1060,7 +1063,7 @@ const COMPS = {ucl: 'Champions League', uel: 'Europa League'};
 const SEASONS = [['2026/2027', ''], ['2025/2026', '-2025-2026'], ['2024/2025', '-2024-2025']];
 const sLabel = n => n.replace(/^(\d{4})\/\d{2}(\d{2})$/, '$1-$2');
 let comp = 'ucl', season = '2026/2027';
-try { comp = COMPS[localStorage.getItem('comp')] ? localStorage.getItem('comp') : 'ucl'; const sv = localStorage.getItem('season'); if (sv === 'all' || SEASONS.some(x => x[0] === sv)) season = sv; } catch {}
+try { comp = COMPS[localStorage.getItem('comp')] ? localStorage.getItem('comp') : 'ucl'; const sv = localStorage.getItem('season'); /* πάντα η τρέχουσα σεζόν */ } catch {}
 $('#seasons').innerHTML = [...SEASONS.map(([n]) => [n, sLabel(n)]), ['all', 'ΚΑΙ ΟΙ 3']].map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join('');
 $('#comps').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.c !== comp) load(b.dataset.c, season); };
 $('#seasons').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.s !== season) load(comp, b.dataset.s); };
