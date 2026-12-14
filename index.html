@@ -665,8 +665,8 @@ function statModel(m, k) {
 }
 // ΜΟΝΟ CHAMPIONS LEAGUE, σουτ & σουτ στο τέρμα (backtest 3 σεζόν):
 // league phase από ματς league phase · play-offs από ματς play-off με σημείο εκκίνησης το rating της league phase (K 20)
-// · στη ρεβάνς: ×1,23 όποιος κυνηγάει, ×0,96/0,97 όποιος προηγείται
-const UCLX = {K_KO: 20, GS: {shots: {c: 1.23, l: 1.03, d: 0.96}, sot: {c: 1.23, l: 1.14, d: 0.97}}};
+// · στη ρεβάνς: όποιος κυνηγάει ×1,26 σουτ / ×1,30 στο τέρμα, όποιος προηγείται ×0,96 (χωρίς διάκριση 1 ή 2+ γκολ: στον έλεγχο βγήκε χειρότερο)
+const UCLX = {K_KO: 20, GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}}};
 const isKO = m => !m.q && !/league/i.test(m.stage || '');
 function uclModel(m, k) {
   const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
