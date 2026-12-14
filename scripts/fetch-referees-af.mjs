@@ -24,9 +24,9 @@ const LEAGUES = [
   ['Czech-Republic', 345], ['Croatia', 210], ['Serbia', 286], ['Ukraine', 333], ['Romania', 283], ['Hungary', 271],
   ['Israel', 383], ['Cyprus', 318], ['Bulgaria', 172], ['Slovakia', 332], ['Slovenia', 373], ['Finland', 244],
   ['Ireland', 357], ['Iceland', 164],
-  ['Lithuania'], ['Latvia'], ['Estonia'], ['Belarus'], ['Georgia'], ['Armenia'], ['Azerbaijan'], ['Kazakhstan'],
-  ['Moldova'], ['Albania'], ['Bosnia'], ['Montenegro'], ['North-Macedonia'], ['Kosovo'], ['Malta'], ['Luxembourg'],
-  ['Wales'], ['Northern-Ireland'], ['Faroe-Islands'],
+  ['Lithuania', 362], ['Latvia', 365], ['Estonia', 329], ['Belarus', 116], ['Georgia', 327], ['Armenia', 342], ['Azerbaijan', 419],
+  ['Kazakhstan', 389], ['Moldova', 394], ['Albania', 310], ['Bosnia', 315], ['Montenegro', 355], ['North-Macedonia', 371],
+  ['Kosovo', 664], ['Malta', 393], ['Luxembourg', 261], ['Wales', 110], ['Northern-Ireland', 408], ['Faroe-Islands', 367],
 ];
 const FINISHED = new Set(['FT', 'AET', 'PEN']);
 
@@ -71,7 +71,7 @@ async function api(path, params = {}) {
   }
 }
 
-const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ß/g, 'ss').toLowerCase();
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/[əƏ]/g, 'a').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ß/g, 'ss').toLowerCase();
 function splitRef(raw) {
   // «Szymon Marciniak, Poland» → {name: 'Szymon Marciniak', country: 'Poland'}
   const [n, c] = String(raw || '').split(',').map(x => x.trim());
@@ -148,7 +148,7 @@ async function main() {
   let stopped = false;
   try {
     for (const entry of LEAGUES) {
-      let L = prev?.leagues?.find(x => x.country === entry[0])?.raw;
+      let L = prev?.leagues?.find(x => x.country === entry[0] && (!entry[1] || x.id === entry[1]))?.raw;
       if (!L) L = await resolveLeague(entry);
       if (!L) { console.warn(`${entry[0]}: δεν βρέθηκε πρωτάθλημα`); continue; }
       chosen.push({ country: entry[0], id: L.league.id, name: L.league.name, raw: { league: L.league, country: L.country, seasons: L.seasons } });
@@ -161,35 +161,61 @@ async function main() {
     console.log(`Σταμάτησα στις ${calls} κλήσεις (όριο). Η επόμενη εκτέλεση συνεχίζει από εκεί που έμεινε.`);
   }
   // κρατάμε και όσα πρωταθλήματα είχαν βρεθεί σε παλιότερη εκτέλεση
-  for (const p of prev?.leagues || []) if (!chosen.some(c => c.country === p.country)) chosen.push(p);
+  for (const p of prev?.leagues || []) if (!chosen.some(c => c.country === p.country) && !LEAGUES.some(e => e[0] === p.country && e[1] && e[1] !== p.id)) chosen.push(p);
   await writeFile(`${OUT_DIR}/af/_leagues.json`, JSON.stringify({ updated: new Date().toISOString(), leagues: chosen }));
   if (stopped) for (const c of chosen) for (const y of YEARS) { const s = await readJSON(fileOf(c.id, y)); if (s && !seasons.includes(s) && !seasons.some(x => x.id === s.id && x.year === s.year)) seasons.push(s); }
 
   // --- σύνοψη ανά διαιτητή
-  const refs = {};
+  // Το ίδιο πρόσωπο γράφεται «Halil Umut Meler, Türkiye» ή «H. U. Meler, Turkey», και οι ξένοι διαιτητές στην Κύπρο
+  // εμφανίζονται χωρίς χώρα. Ενώνουμε με αρχικό + επώνυμο· χωρίζουμε μόνο αν υπάρχουν δύο διαφορετικά ολόκληρα μικρά ονόματα.
+  const CN = c => ({ 'turkiye': 'Turkey', 'czechia': 'Czech-Republic' })[norm(c)] || c;
+  // ίδιο μικρό όνομα με άλλη γραφή
+  const ALIAS = { don: 'donald', mikola: 'mykola', joao: 'joao', jose: 'jose' };
+  const first = name => { const t = String(name).trim().split(/\s+/)[0] || ''; if (t.length <= 2 || t.endsWith('.')) return ''; const n = norm(t); return ALIAS[n] || n; };
+  // διαιτητές του Sportmonks που δεν φαίνεται από το όνομα ποιος είναι (μικρό όνομα στο API-Football)
+  const MANUAL = { 'J. Silva Pinheiro': 'joao', 'I. Kovacs': 'istvan', 'I. Kovács': 'istvan' };
+  const ms = [];
   for (const s of seasons) for (const m of Object.values(s.matches)) {
     const { name, country } = splitRef(m.ref);
-    if (!name) continue;
-    const k = refKey(name) + '|' + norm(country || s.country);
-    const R = refs[k] ||= { name, country: country || s.country, rows: {} };
-    if (name.length > R.name.length) R.name = name;     // κρατάμε το πληρέστερο όνομα
-    const row = R.rows[s.id + '|' + s.season] ||= { league: s.league, country: s.country, season: s.season, matches: 0, yellow: 0, red: 0, fouls: 0, foulsN: 0, pens: 0 };
+    if (name && refKey(name)) ms.push({ s, m, name, country: CN(country), k: refKey(name), fn: first(name) });
+  }
+  const fnSets = {};
+  for (const x of ms) if (x.fn) (fnSets[x.k] ||= {})[x.fn] = (fnSets[x.k][x.fn] || 0) + 1;
+  const keyOf = x => {
+    const f = fnSets[x.k]; if (!f || Object.keys(f).length < 2) return x.k;
+    if (x.fn) return x.k + '|' + x.fn;
+    return x.k + '|' + Object.entries(f).sort((a, b) => b[1] - a[1])[0][0];   // συντομογραφία → στο πιο συχνό
+  };
+  const refs = {};
+  for (const x of ms) {
+    const R = refs[keyOf(x)] ||= { name: x.name, countries: {}, rows: {} };
+    if (x.name.length > R.name.length) R.name = x.name;
+    if (x.country) R.countries[x.country] = (R.countries[x.country] || 0) + 1;
+    const row = R.rows[x.s.id + '|' + x.s.season] ||= { league: x.s.league, country: x.s.country, season: x.s.season, matches: 0, yellow: 0, red: 0, fouls: 0, foulsN: 0, pens: 0 };
+    const m = x.m;
     row.matches++; row.yellow += m.y[0] + m.y[1]; row.red += m.r[0] + m.r[1]; row.pens += m.p;
     if (m.f[0] != null && m.f[1] != null) { row.fouls += m.f[0] + m.f[1]; row.foulsN++; }
   }
-  for (const R of Object.values(refs)) R.rows = Object.values(R.rows);
+  for (const R of Object.values(refs)) {
+    R.rows = Object.values(R.rows);
+    // χώρα του διαιτητή: όπου τη γράφει το API, αλλιώς το πρωτάθλημα με τα περισσότερα ματς
+    const c = Object.entries(R.countries).sort((a, b) => b[1] - a[1])[0]?.[0];
+    R.country = c || R.rows.slice().sort((a, b) => b.matches - a.matches)[0]?.country || '';
+    delete R.countries;
+  }
 
-  // --- ποιος είναι ποιος: σύνδεση με τους διαιτητές του Sportmonks (αρχικό + επώνυμο, μόνο όταν είναι μοναδικό)
+  // --- ποιος είναι ποιος: σύνδεση με τους διαιτητές του Sportmonks
   const sm = (await readJSON(`${OUT_DIR}/referees.json`))?.refs || {};
-  const smBy = {}, afBy = {};
-  for (const [id, r] of Object.entries(sm)) (smBy[refKey(r.name)] ||= []).push(id);
-  for (const k of Object.keys(refs)) (afBy[k.split('|').slice(0, 2).join('|')] ||= []).push(k);
+  const byKey = {}, bySur = {};
+  for (const k of Object.keys(refs)) { const b = k.split('|').slice(0, 2).join('|'); (byKey[b] ||= []).push(k); (bySur[b.split('|')[1]] ||= []).push(k); }
   const link = {}, ambiguous = [];
-  for (const [k, ids] of Object.entries(smBy)) {
-    const af = afBy[k];
-    if (!af) continue;
-    if (ids.length === 1 && af.length === 1) link[ids[0]] = af[0];
-    else ambiguous.push({ key: k, sportmonks: ids.map(id => sm[id].name), apifootball: af.map(x => refs[x].name + ', ' + refs[x].country) });
+  for (const [id, r] of Object.entries(sm)) {
+    const k = refKey(r.name), sur = k.split('|')[1];
+    // «?. Ağayev»: χωρίς αρχικό ψάχνουμε μόνο με το επώνυμο
+    let c = k.startsWith('?') || !/^[a-z]/.test(k) ? bySur[sur] || [] : byKey[k] || [];
+    if (c.length > 1) { const f = MANUAL[r.name] || first(r.name); if (f) c = c.filter(x => x.endsWith('|' + f)); }
+    if (c.length === 1) link[id] = c[0];
+    else if (c.length > 1) ambiguous.push({ sportmonks: r.name, apifootball: c.map(x => refs[x].name + ', ' + refs[x].country) });
   }
   const out = { updated: new Date().toISOString(), complete: !stopped, calls, leagues: chosen.map(({ country, id, name }) => ({ country, id, name })), link, ambiguous, refs };
   await writeFile(`${OUT_DIR}/referees-af.json`, JSON.stringify(out));
