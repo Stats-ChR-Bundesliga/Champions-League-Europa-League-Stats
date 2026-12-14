@@ -1,0 +1,36 @@
+name: Διαιτητές (API-Football)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 2,5'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: referees-af
+  cancel-in-progress: false
+
+jobs:
+  referees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Λήψη διαιτητών από API-Football
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: node scripts/fetch-referees-af.mjs
+      - name: Αποθήκευση στο repo
+        if: always()
+        run: |
+          git config user.name "ucl-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/af data/referees-af.json || true
+          git diff --cached --quiet || git commit -m "Διαιτητές API-Football $(date -u +%F)"
+          git pull --rebase
+          git push
