@@ -646,7 +646,7 @@ function statLevel(g, season) {
   if (!prev || cur.n >= 18) return cur;
   return {h: (cur.h * cur.n + prev.h * 18) / (cur.n + 18), a: (cur.a * cur.n + prev.a * 18) / (cur.n + 18), n: cur.n};
 }
-function statModel(m, k) {
+function statModel(m, k, KK = SH.K) {
   const {ms, g} = statBase(k), season = m.season || SEASONS[0][0], L = statLevel(g, season);
   if (!L || !L.h || !L.a) return null;
   const rate = (t, att) => {
@@ -659,7 +659,7 @@ function statModel(m, k) {
       s += ww * (att ? v[sd] : v[1 - sd]) / b; w += ww; n++;
     }
     const d = domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
-    return {r: (s + SH.K * prior) / (w + SH.K), n, prior, dom: d};
+    return {r: (s + KK * prior) / (w + KK), n, prior, dom: d};
   };
   const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
   return {v2: true, L, h: {exp: L.h * hA.r * aD.r, att: hA, def: hD}, a: {exp: L.a * aA.r * hD.r, att: aA, def: aD}};
@@ -668,9 +668,10 @@ function statModel(m, k) {
 // league phase από ματς league phase · play-offs από ματς play-off με σημείο εκκίνησης το rating της league phase (K 20)
 // · στη ρεβάνς: όποιος κυνηγάει ×1,26 σουτ / ×1,30 στο τέρμα, όποιος προηγείται ×0,96 (χωρίς διάκριση 1 ή 2+ γκολ: στον έλεγχο βγήκε χειρότερο)
 const UCLX = {K_KO: 20,
-  K: {shots: 10, sot: 10, goalKicks: 20},   // K league phase ανά στατιστικό
+  K: {shots: 10, sot: 10, goalKicks: 20, throwIns: 20},   // K league phase ανά στατιστικό (league phase / play-offs χωριστά)
+  POOL: {tackles: 10, offsides: 20},   // «στυλ ομάδας»: όλα τα ματς μαζί (league phase + play-offs), με αυτό το K
   // ρεβάνς: c = κυνηγάει, l = ισόπαλη, d = προηγείται (στα άουτ ανάποδα: όποιος προηγείται παίρνει τα άστοχα σουτ του αντιπάλου)
-  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}}};
+  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}}};
 const isKO = m => !m.q && !/league/i.test(m.stage || '');
 function uclModel(m, k) {
   const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
@@ -708,7 +709,7 @@ function uclModel(m, k) {
   }
   return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
 }
-const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
+const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // Αρνητική διωνυμική: όπως η Poisson αλλά με μεγαλύτερη διασπορά (διακύμανση ≈ 1,9 × μ), ταιριάζει στα σουτ
 function negbin(mu, line, vf = SH.VAR) {
   if (mu == null || line == null || mu <= 0) return null;
@@ -725,7 +726,7 @@ function estimate(m) {
     const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
     let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null, sm = null;
     if (MODEL === 'smart' && k !== 'possession') {
-      const v = comp === 'ucl' && UCLX.K[k] ? uclModel(m, k) : statModel(m, k);
+      const v = comp === 'ucl' && UCLX.K[k] ? uclModel(m, k) : comp === 'ucl' && UCLX.POOL[k] ? (x => x && {...x, uclPool: true})(statModel(m, k, UCLX.POOL[k])) : statModel(m, k);
       if (v) { eh = v.h.exp; ea = v.a.exp; total = eh + ea; sm = v; }
 
     }
@@ -832,7 +833,7 @@ function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
   const L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
-  const P = e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl) ? negbin(est, L.line, VARF[k]) : poisson(est, L.line), diff = est == null ? null : est - L.line;
+  const P = e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl || e.sm.uclPool) ? negbin(est, L.line, VARF[k]) : poisson(est, L.line), diff = est == null ? null : est - L.line;
   // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const hist = side === 't' ? [...series(m.h, k, WIN, false, ven(m.h), true), ...series(m.a, k, WIN, false, ven(m.a), true)]
