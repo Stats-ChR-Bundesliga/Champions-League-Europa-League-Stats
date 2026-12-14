@@ -131,7 +131,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .note{font-size:11.5px;color:var(--text-faint);margin-top:10px}
 </style>
 <main id="main">
-  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Εκτίμηση (μοντέλο ΕΞΥΠΝΟ) = μέσος όρος διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου. Επίθεση και άμυνα βγαίνουν από όλα τα ευρωπαϊκά ματς της ομάδας (φετινά ×3, παλιότερα ×1). Για ομάδες από Αγγλία, Ισπανία, Ιταλία, Γερμανία και Ελλάδα ξεκινούν από το εγχώριο rating τους, για τις υπόλοιπες από 1,00. Κάρτες &amp; φάουλ: 2/3 ομάδες + 1/3 διαιτητής. Τα L5/L10/L15/ΟΛΟΙ και ΕΝΤΟΣ/ΕΚΤΟΣ αλλάζουν μόνο τις μπάρες και τα ποσοστά ιστορικού. Πάτα ένα κουτάκι για ανάλυση και «Πώς βγήκε».</p>
+  <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2><p class="lead">Εκτίμηση (μοντέλο ΕΞΥΠΝΟ) = μέσος όρος διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου. Επίθεση και άμυνα βγαίνουν από ${v.ucl ? 'τα ματς league phase της ομάδας στο Champions League' : 'όλα τα ευρωπαϊκά ματς της ομάδας'} (φετινά ×3, παλιότερα ×1). Για ομάδες από Αγγλία, Ισπανία, Ιταλία, Γερμανία και Ελλάδα ξεκινούν από το εγχώριο rating τους, για τις υπόλοιπες από 1,00. Κάρτες &amp; φάουλ: 2/3 ομάδες + 1/3 διαιτητής. Τα L5/L10/L15/ΟΛΟΙ και ΕΝΤΟΣ/ΕΚΤΟΣ αλλάζουν μόνο τις μπάρες και τα ποσοστά ιστορικού. Πάτα ένα κουτάκι για ανάλυση και «Πώς βγήκε».</p>
     <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div><span class="wlbl">ΜΟΝΤΕΛΟ</span><div class="seg" id="mdSeg"></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
     <div class="bar"><div class="seg" id="tMode"></div><div class="seg" id="tSide"></div><div class="seg" id="tVenue"></div></div>
@@ -663,6 +663,48 @@ function statModel(m, k) {
   const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
   return {v2: true, L, h: {exp: L.h * hA.r * aD.r, att: hA, def: hD}, a: {exp: L.a * aA.r * hD.r, att: aA, def: aD}};
 }
+// ΜΟΝΟ CHAMPIONS LEAGUE, σουτ & σουτ στο τέρμα (backtest 3 σεζόν):
+// league phase από ματς league phase · play-offs από ματς play-off με σημείο εκκίνησης το rating της league phase (K 20)
+// · στη ρεβάνς: ×1,23 όποιος κυνηγάει, ×0,96/0,97 όποιος προηγείται
+const UCLX = {K_KO: 20, GS: {shots: {c: 1.23, l: 1.03, d: 0.96}, sot: {c: 1.23, l: 1.14, d: 0.97}}};
+const isKO = m => !m.q && !/league/i.test(m.stage || '');
+function uclModel(m, k) {
+  const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
+  const before = ms.filter(({m: x}) => x.date < m.date - 3 * 3600e3);
+  // μέσοι όροι ανά σεζόν και φάση
+  const g = {};
+  for (const {m: x, v} of ms) { const key = x.season + (isKO(x) ? 'K' : 'L'), o = g[key] ||= {h: 0, a: 0, n: 0}; o.h += v[0]; o.a += v[1]; o.n++; }
+  for (const key in g) { g[key].h /= g[key].n; g[key].a /= g[key].n; }
+  const lvl = s => g[s + 'L'];
+  const i = SEASONS.findIndex(x => x[0] === season), cur = lvl(season), prev = lvl(SEASONS[i + 1]?.[0]);
+  const L = !cur ? prev : (!prev || cur.n >= 18) ? cur : {h: (cur.h * cur.n + prev.h * 18) / (cur.n + 18), a: (cur.a * cur.n + prev.a * 18) / (cur.n + 18), n: cur.n};
+  if (!L) return null;
+  const sum = (t, att, ko) => {
+    let s = 0, w = 0, n = 0;
+    for (const {m: x, v} of before) {
+      if ((x.h !== t && x.a !== t) || isKO(x) !== ko) continue;
+      const sd = x.h === t ? 0 : 1, G = g[x.season + (ko ? 'K' : 'L')] || g[x.season + 'L'], b = att ? (sd ? G.a : G.h) : (sd ? G.h : G.a);
+      if (!b) continue;
+      const ww = x.season === season ? SH.W : 1; s += ww * (att ? v[sd] : v[1 - sd]) / b; w += ww; n++;
+    }
+    return {s, w, n};
+  };
+  const rate = (t, att) => {
+    const q = sum(t, att, false), d = domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
+    const lp = {r: (q.s + SH.K * prior) / (q.w + SH.K), n: q.n, prior, dom: d};
+    if (!isKO(m)) return lp;
+    const z = sum(t, att, true);
+    return {...lp, lpR: lp.r, nKO: z.n, r: (z.s + UCLX.K_KO * lp.r) / (z.w + UCLX.K_KO)};
+  };
+  const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
+  let fh = 1, fa = 1, leg = null;
+  if (isKO(m)) {
+    const f = D.matches.find(x => x.done && x.season === m.season && x.stage === m.stage && x.h === m.a && x.a === m.h && x.date < m.date);
+    if (f) { const lead = f.ag - f.hg, G = UCLX.GS[k]; fh = lead < 0 ? G.c : lead > 0 ? G.d : G.l; fa = lead > 0 ? G.c : lead < 0 ? G.d : G.l; leg = {hg: f.hg, ag: f.ag}; }
+  }
+  return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
+}
+const VARF = {shots: 1.9, sot: 1.3};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // Αρνητική διωνυμική: όπως η Poisson αλλά με μεγαλύτερη διασπορά (διακύμανση ≈ 1,9 × μ), ταιριάζει στα σουτ
 function negbin(mu, line, vf = SH.VAR) {
   if (mu == null || line == null || mu <= 0) return null;
@@ -679,7 +721,7 @@ function estimate(m) {
     const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
     let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null, sm = null;
     if (MODEL === 'smart' && k !== 'possession') {
-      const v = statModel(m, k);
+      const v = comp === 'ucl' && (k === 'shots' || k === 'sot') ? uclModel(m, k) : statModel(m, k);
       if (v) { eh = v.h.exp; ea = v.a.exp; total = eh + ea; sm = v; }
 
     }
@@ -780,13 +822,13 @@ function lineBox(m, k, side, E) {
   };
   return `<div class="lbox" data-k="${k}" data-side="${side}">
     <div class="lbh"><b>LINES ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · γράψε όποια θες: ανά ομάδα ή σύνολο</div>${sides.map(row).join('')}
-    <p class="note">Πιθανότητες ${k === 'shots' && e.sm?.v2 ? 'από αρνητική διωνυμική κατανομή (σαν Poisson, αλλά με τη μεγαλύτερη διασπορά που έχουν τα σουτ στην πράξη)' : 'από κατανομή Poisson'} με μέσο όρο την εκτίμηση. Value = απόδοση × πιθανότητα − 1 (θετικό = η απόδοση είναι πάνω από τη δίκαιη). Το μοντέλο δεν ξέρει ενδεκάδες, τραυματισμούς ή κίνητρο: δες το value ως ένδειξη και διάβαζέ το μαζί με το ιστορικό. Ιστορικό ομάδας = ό,τι έκανε η ομάδα και ό,τι δέχτηκε ο αντίπαλος· ιστορικό συνόλου = τα συνολικά νούμερα στα ματς και των δύο ομάδων.</p></div>`;
+    <p class="note">Πιθανότητες ${e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl) ? 'από αρνητική διωνυμική κατανομή (σαν Poisson, αλλά με τη μεγαλύτερη διασπορά που έχουν τα σουτ στην πράξη)' : 'από κατανομή Poisson'} με μέσο όρο την εκτίμηση. Value = απόδοση × πιθανότητα − 1 (θετικό = η απόδοση είναι πάνω από τη δίκαιη). Το μοντέλο δεν ξέρει ενδεκάδες, τραυματισμούς ή κίνητρο: δες το value ως ένδειξη και διάβαζέ το μαζί με το ιστορικό. Ιστορικό ομάδας = ό,τι έκανε η ομάδα και ό,τι δέχτηκε ο αντίπαλος· ιστορικό συνόλου = τα συνολικά νούμερα στα ματς και των δύο ομάδων.</p></div>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
   const L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
-  const P = k === 'shots' && e.sm?.v2 ? negbin(est, L.line) : poisson(est, L.line), diff = est == null ? null : est - L.line;
+  const P = e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl) ? negbin(est, L.line, VARF[k]) : poisson(est, L.line), diff = est == null ? null : est - L.line;
   // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const hist = side === 't' ? [...series(m.h, k, WIN, false, ven(m.h), true), ...series(m.a, k, WIN, false, ven(m.a), true)]
@@ -932,9 +974,10 @@ function modelInfo(m, k, E) {
   if (e.sm.v2) {
     const v = e.sm, pr = o => o.dom ? `${fmt(o.prior, 2)}<small class="mut"> (${o.dom.n} εγχ.)</small>` : '<span class="mut">1,00</span>';
     const row = (t, x, opp) => `<tr><td class="t">${esc(t.short)}</td><td class="num">${pr(x.att)}</td><td class="num"><b>${fmt(x.att.r, 2)}</b><small class="mut"> (${x.att.n})</small></td><td class="num">${pr(opp.def)}</td><td class="num"><b>${fmt(opp.def.r, 2)}</b><small class="mut"> (${opp.def.n})</small></td><td class="num"><b>${fmt(x.exp, d)}</b></td></tr>`;
+    const ph = v.ucl ? (v.ko ? `<b>Play-offs:</b> ξεκινά από το rating της league phase και διορθώνεται με τα play-off ματς (K ${UCLX.K_KO}). Επίθεση στη league phase: ${esc(team(m.h).short)} ${fmt(v.h.att.lpR, 2)} → ${fmt(v.h.att.r, 2)} (${v.h.att.nKO} play-off ματς) · ${esc(team(m.a).short)} ${fmt(v.a.att.lpR, 2)} → ${fmt(v.a.att.r, 2)} (${v.a.att.nKO}).${v.leg ? ` <b>Ρεβάνς</b> (1ος αγώνας ${v.leg.ag}-${v.leg.hg} για ${esc(team(m.h).short)}): ${esc(team(m.h).short)} ×${fmt(v.h.gs, 2)} · ${esc(team(m.a).short)} ×${fmt(v.a.gs, 2)}.` : ''} ` : '<b>League phase:</b> μετράνε μόνο ματς league phase. ') : '';
     const lg = [m.h, m.a].map(id => DOM_LGN[id] ? `${esc(team(id).short)}: ${esc(DOM_LGN[id])}` : `${esc(team(id).short)}: χωρίς εγχώρια (ξεκινά από 1,00)`).join(' · ');
     return `<details class="mi"><summary>Πώς βγήκε · μοντέλο <b>έξυπνο</b></summary><div class="scroll"><table class="dt"><thead><tr><th class="t"></th><th>Εκκίνηση επίθ.</th><th>Επίθεση</th><th>Εκκίνηση άμυνας αντ.</th><th>Άμυνα αντ.</th><th>Εκτίμηση</th></tr></thead><tbody>${row(team(m.h), v.h, v.a)}${row(team(m.a), v.a, v.h)}</tbody></table></div>
-    <p class="note">${esc(l)} = μ.ο. διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου (πόσα κάνει / πόσα επιτρέπει).${REF_STATS.has(k) ? ' Το σύνολο ανακατεύεται μετά: 2/3 ομάδες + 1/3 διαιτητής.' : ''} Μ.ο. φέτος: <b>${fmt(v.L.h, 2)}</b> γηπεδούχος / <b>${fmt(v.L.a, 2)}</b> φιλοξενούμενος. Επίθεση και άμυνα βγαίνουν από όλα τα ευρωπαϊκά ματς της ομάδας (φετινά ×3, παλιότερα ×1, σε παρένθεση πόσα), «τραβηγμένα» με βάρος ${SH.K} ματς προς το σημείο εκκίνησης. Εκκίνηση = 1 + ${fmt(SH.BETA, 1)} × (εγχώριο rating − 1) για ομάδες των 5 πρωταθλημάτων, αλλιώς 1,00. ${lg}.${k === 'shots' ? '' : ' Ίδιος τύπος με τα σουτ: δοκιμασμένος μόνο στα σουτ για την ώρα.'} Δεν επηρεάζεται από τα L5/L10 και ΕΝΤΟΣ/ΕΚΤΟΣ (στις δοκιμές βγήκαν χειρότερα).</p></details>`;
+    <p class="note">${ph}${esc(l)} = μ.ο. διοργάνωσης × «επίθεση» ομάδας × «άμυνα» αντιπάλου (πόσα κάνει / πόσα επιτρέπει).${REF_STATS.has(k) ? ' Το σύνολο ανακατεύεται μετά: 2/3 ομάδες + 1/3 διαιτητής.' : ''} Μ.ο. φέτος: <b>${fmt(v.L.h, 2)}</b> γηπεδούχος / <b>${fmt(v.L.a, 2)}</b> φιλοξενούμενος. Επίθεση και άμυνα βγαίνουν από όλα τα ευρωπαϊκά ματς της ομάδας (φετινά ×3, παλιότερα ×1, σε παρένθεση πόσα), «τραβηγμένα» με βάρος ${SH.K} ματς προς το σημείο εκκίνησης. Εκκίνηση = 1 + ${fmt(SH.BETA, 1)} × (εγχώριο rating − 1) για ομάδες των 5 πρωταθλημάτων, αλλιώς 1,00. ${lg}.${k === 'shots' ? '' : ' Ίδιος τύπος με τα σουτ: δοκιμασμένος μόνο στα σουτ για την ώρα.'} Δεν επηρεάζεται από τα L5/L10 και ΕΝΤΟΣ/ΕΚΤΟΣ (στις δοκιμές βγήκαν χειρότερα).</p></details>`;
   }
   const row = (t, x) => `<tr><td class="t">${esc(t.short)}</td><td class="num">${fmt(x.baseF, 2)}<small class="mut"> (${x.nA})</small></td><td class="num">${fmt(x.baseC, 2)}<small class="mut"> (${x.nD})</small></td><td class="num">${fmt(x.attack, 2)}</td><td class="num">${fmt(x.defense, 2)}</td><td class="num">×${fmt(x.venueF, 2)}</td>${k === 'shots' ? `<td class="num">${x.da == null ? '–' : fmt(x.da, 1)}</td><td class="num">${x.ratio == null ? '–' : pct(x.ratio)} ×${fmt(x.style, 2)}</td>` : ''}<td class="num"><b>${fmt(x.exp, d)}</b></td></tr>`;
   const LG = league(k);
