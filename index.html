@@ -668,10 +668,10 @@ function statModel(m, k, KK = SH.K) {
 // league phase από ματς league phase · play-offs από ματς play-off με σημείο εκκίνησης το rating της league phase (K 20)
 // · στη ρεβάνς: όποιος κυνηγάει ×1,26 σουτ / ×1,30 στο τέρμα, όποιος προηγείται ×0,96 (χωρίς διάκριση 1 ή 2+ γκολ: στον έλεγχο βγήκε χειρότερο)
 const UCLX = {K_KO: 20,
-  K: {shots: 10, sot: 10, goalKicks: 20, throwIns: 20},   // K league phase ανά στατιστικό (league phase / play-offs χωριστά)
+  K: {shots: 10, sot: 10, goalKicks: 20, throwIns: 20, corners: 20},   // K league phase ανά στατιστικό (league phase / play-offs χωριστά)
   POOL: {tackles: 10, offsides: 20},   // «στυλ ομάδας»: όλα τα ματς μαζί (league phase + play-offs), με αυτό το K
   // ρεβάνς: c = κυνηγάει, l = ισόπαλη, d = προηγείται (στα άουτ ανάποδα: όποιος προηγείται παίρνει τα άστοχα σουτ του αντιπάλου)
-  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}}};
+  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}, corners: {c: 1, l: 1, d: 1}}};
 const isKO = m => !m.q && !/league/i.test(m.stage || '');
 function uclModel(m, k) {
   const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
@@ -709,7 +709,7 @@ function uclModel(m, k) {
   }
   return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
 }
-const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
+const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // ΚΑΡΤΕΣ & ΦΑΟΥΛ (backtest 594 ευρωπαϊκά ματς, Champions + Europa):
 // σύνολο = (1−w) × ομάδες + w × (μ.ο. διοργάνωσης × αυστηρότητα διαιτητή) · κάρτες × κρισιμότητα
 // αυστηρότητα = (Σ λόγων των ευρωπαϊκών ματς του + K) / (ματς + K), λόγος = σύνολο ματς ÷ μ.ο. της διοργάνωσης εκείνη τη σεζόν
@@ -749,6 +749,33 @@ function cardImp(m) {
   if (m.q) return {f: 1, t: ''};
   return Math.abs(teamStr(m.h, m) - teamStr(m.a, m)) >= 0.6 ? {f: IMP.mism, t: 'μεγάλη διαφορά δύναμης'} : {f: 1, t: ''};
 }
+// ΚΟΡΝΕΡ (Champions League, backtest 3 σεζόν):
+// κόρνερ = ½ × τύπος κόρνερ + ½ × (εκτίμηση σουτ × κόρνερ ανά σουτ της σεζόν)
+// league phase: × φαβορί/αουτσάιντερ · νοκ-άουτ: ρεβάνς ×1,26 όποιος κυνηγάει, ×1,09 ισόπαλο
+const CORX = {fav: [[0.6, 1.14], [0.2, 1.02], [-0.2, 0.96], [-0.6, 0.86], [-Infinity, 0.88]], gs: {c: 1.26, l: 1.09, d: 1}};
+function cornersPerShot(season) {
+  const g = {};
+  for (const x of ALLM) { if (x.q || x.s?.corners?.[0] == null || x.s?.shots?.[0] == null) continue; const o = g[x.season] ||= {c: 0, s: 0, n: 0}; o.c += x.s.corners[0] + x.s.corners[1]; o.s += x.s.shots[0] + x.s.shots[1]; o.n++; }
+  const i = SEASONS.findIndex(x => x[0] === season), cur = g[season], prev = g[SEASONS[i + 1]?.[0]];
+  if (!cur) return prev ? prev.c / prev.s : 0.35;
+  if (!prev || cur.n >= 18) return cur.c / cur.s;
+  return (cur.c + prev.c / prev.n * 18) / (cur.s + prev.s / prev.n * 18);
+}
+function cornerModel(m) {
+  const vC = uclModel(m, 'corners'), vS = uclModel(m, 'shots');
+  if (!vC || !vS) return vC;
+  const r = cornersPerShot(m.season || SEASONS[0][0]);
+  const base = sd => 0.5 * vC[sd].exp + 0.5 * r * vS[sd].exp / (vS[sd].gs || 1);   // τα σουτ χωρίς τον συντελεστή ρεβάνς των σουτ
+  let fh = 1, fa = 1, why = '';
+  if (isKO(m)) {
+    const f = D.matches.find(x => x.done && x.season === m.season && x.stage === m.stage && x.h === m.a && x.a === m.h && x.date < m.date);
+    if (f) { const lead = f.ag - f.hg, G = CORX.gs; fh = lead < 0 ? G.c : lead > 0 ? G.d : G.l; fa = lead > 0 ? G.c : lead < 0 ? G.d : G.l; why = 'ρεβάνς'; }
+  } else if (!m.q) {
+    const d = teamStr(m.h, m) - teamStr(m.a, m), fav = x => CORX.fav.find(([t]) => x > t)[1];
+    fh = fav(d); fa = fav(-d); why = 'φαβορί/αουτσάιντερ';
+  }
+  return {...vC, cps: r, why, h: {...vC.h, exp: base('h') * fh, gs: fh}, a: {...vC.a, exp: base('a') * fa, gs: fa}};
+}
 // Αρνητική διωνυμική: όπως η Poisson αλλά με μεγαλύτερη διασπορά (διακύμανση ≈ 1,9 × μ), ταιριάζει στα σουτ
 function negbin(mu, line, vf = SH.VAR) {
   if (mu == null || line == null || mu <= 0) return null;
@@ -765,7 +792,7 @@ function estimate(m) {
     const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
     let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null, sm = null;
     if (MODEL === 'smart' && k !== 'possession') {
-      const v = comp === 'ucl' && UCLX.K[k] ? uclModel(m, k) : comp === 'ucl' && UCLX.POOL[k] ? (x => x && {...x, uclPool: true})(statModel(m, k, UCLX.POOL[k])) : REFX[k] ? statModel(m, k, REFX[k].K) : statModel(m, k);
+      const v = comp === 'ucl' && k === 'corners' ? cornerModel(m) : comp === 'ucl' && UCLX.K[k] ? uclModel(m, k) : comp === 'ucl' && UCLX.POOL[k] ? (x => x && {...x, uclPool: true})(statModel(m, k, UCLX.POOL[k])) : REFX[k] ? statModel(m, k, REFX[k].K) : statModel(m, k);
       if (v) { eh = v.h.exp; ea = v.a.exp; total = eh + ea; sm = v; }
 
     }
