@@ -89,6 +89,7 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
   <div class="toolbar">
     <div class="toolbar-row">
       <div class="comps" id="comps" role="group" aria-label="Διοργάνωση"><button type="button" data-c="ucl" aria-pressed="true">CHAMPIONS LEAGUE</button><button type="button" data-c="uel" aria-pressed="false">EUROPA LEAGUE</button></div>
+      <div class="comps" id="comps2" role="group" aria-label="Πρωτάθλημα"><button type="button" data-c="epl" aria-pressed="false">PREMIER LEAGUE</button><button type="button" data-c="laliga" aria-pressed="false">LA LIGA</button><button type="button" data-c="seriea" aria-pressed="false">SERIE A</button><button type="button" data-c="bundesliga" aria-pressed="false">BUNDESLIGA</button><button type="button" data-c="superleague" aria-pressed="false">SUPER LEAGUE</button></div>
       <div class="comps" id="seasons" role="group" aria-label="Σεζόν" hidden></div>
       <button type="button" class="qbtn" id="qBtn" aria-pressed="false" hidden>Χωρίς προκριματικά</button>
     </div>
@@ -144,7 +145,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
     <h2 style="margin-top:28px">Αυστηρότητα ανά διοργάνωση</h2><p class="lead">Κάρτες ανά αγώνα (κίτρινες + κόκκινες) στο εγχώριο πρωτάθλημα του διαιτητή δίπλα στις ευρωπαϊκές διοργανώσεις, τελευταίες 3 σεζόν, από το Sportmonks. Σε παρένθεση οι αγώνες. <b>Διαφορά</b> = Ευρώπη μείον εγχώριο: θετική σημαίνει πιο αυστηρός στην Ευρώπη. Πάτα σε έναν διαιτητή για ανάλυση ανά σεζόν.</p>
     <div class="box scroll"><table id="xTable"></table></div><div id="xDetail"></div></section>
   <section id="players"><h2>Παίκτες</h2><p class="lead">Οι πρώτοι σε κάθε κατηγορία.</p><div class="grid4" id="pGrid"></div></section>
-  <section id="standings"><h2>Βαθμολογία league phase</h2><p class="lead">Από τους αγώνες της φάσης πρωταθλήματος.</p>
+  <section id="standings"><h2>Βαθμολογία</h2><p class="lead">Από τους αγώνες του πρωταθλήματος (στην Ευρώπη: της league phase).</p>
     <div class="box scroll"><table id="sTable"></table></div>
     <div class="legend"><span style="--c:var(--accent)">1–8 στους «16»</span><span style="--c:var(--gold)">9–24 στα play-off</span></div></section>
   <section id="matches"><h2>Αποτελέσματα</h2><p class="lead">Πάτα σε έναν αγώνα για τα στατιστικά του.</p>
@@ -658,7 +659,7 @@ function statModel(m, k, KK = SH.K) {
       if (!b) continue;
       s += ww * (att ? v[sd] : v[1 - sd]) / b; w += ww; n++;
     }
-    const d = domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
+    const d = DOMESTIC.has(comp) ? null : domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
     return {r: (s + KK * prior) / (w + KK), n, prior, dom: d};
   };
   const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
@@ -672,7 +673,8 @@ const UCLX = {K_KO: 20,
   POOL: {tackles: 10, offsides: 20},   // «στυλ ομάδας»: όλα τα ματς μαζί (league phase + play-offs), με αυτό το K
   // ρεβάνς: c = κυνηγάει, l = ισόπαλη, d = προηγείται (στα άουτ ανάποδα: όποιος προηγείται παίρνει τα άστοχα σουτ του αντιπάλου)
   GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}, corners: {c: 1, l: 1, d: 1}, freeKicks: {c: 1, l: 1, d: 1}}};
-const isKO = m => !m.q && !/league/i.test(m.stage || '');
+const DOMESTIC = new Set(['epl', 'laliga', 'seriea', 'bundesliga', 'superleague']);
+const isKO = m => !m.q && !DOMESTIC.has(m.comp) && !/league/i.test(m.stage || '');
 function uclModel(m, k) {
   const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
   const before = ms.filter(({m: x}) => x.date < m.date - 3 * 3600e3);
@@ -695,7 +697,7 @@ function uclModel(m, k) {
     return {s, w, n};
   };
   const rate = (t, att) => {
-    const q = sum(t, att, false), d = domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
+    const q = sum(t, att, false), d = DOMESTIC.has(comp) ? null : domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
     const KL = UCLX.K[k] || SH.K, lp = {r: (q.s + KL * prior) / (q.w + KL), n: q.n, prior, dom: d};
     if (!isKO(m)) return lp;
     const z = sum(t, att, true);
@@ -709,6 +711,9 @@ function uclModel(m, k) {
   }
   return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
 }
+// εγχώρια: μετρημένη σε 5 πρωταθλήματα (κάρτες ≈ Poisson)
+const VARF_DOM = {shots: 1.75, sot: 1.15, corners: 1.5, goalKicks: 1.4, throwIns: 1.45, freeKicks: 1.15, fouls: 1.15, cards: 1, tackles: 1.45, offsides: 1.2};
+const varf = k => (DOMESTIC.has(comp) ? VARF_DOM : VARF)[k];
 const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6, freeKicks: 1.35};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // ΚΑΡΤΕΣ & ΦΑΟΥΛ (backtest 594 ευρωπαϊκά ματς, Champions + Europa):
 // σύνολο = (1−w) × ομάδες + w × (μ.ο. διοργάνωσης × αυστηρότητα διαιτητή) · κάρτες × κρισιμότητα
@@ -779,6 +784,7 @@ function cornerModel(m) {
 // Αρνητική διωνυμική: όπως η Poisson αλλά με μεγαλύτερη διασπορά (διακύμανση ≈ 1,9 × μ), ταιριάζει στα σουτ
 function negbin(mu, line, vf = SH.VAR) {
   if (mu == null || line == null || mu <= 0) return null;
+  if (vf < 1.05) return poisson(mu, line);
   const r = mu / (vf - 1), p = r / (r + mu);
   let pm = Math.pow(p, r), cdf = 0, push = 0;
   const fl = Math.floor(line), isInt = Number.isInteger(line);
@@ -792,7 +798,8 @@ function estimate(m) {
     const hf = av(h, 1), ha = av(h, 0), af = av(a, 1), aa = av(a, 0);
     let eh = mean([hf, aa]), ea = mean([af, ha]), total = eh != null && ea != null ? eh + ea : null, parts = null, sm = null;
     if (MODEL === 'smart' && k !== 'possession') {
-      const v = comp === 'ucl' && k === 'corners' ? cornerModel(m) : comp === 'ucl' && UCLX.K[k] ? uclModel(m, k) : comp === 'ucl' && UCLX.POOL[k] ? (x => x && {...x, uclPool: true})(statModel(m, k, UCLX.POOL[k])) : REFX[k] ? statModel(m, k, REFX[k].K) : statModel(m, k);
+      const U = comp === 'ucl' || DOMESTIC.has(comp);
+      const v = U && k === 'corners' ? cornerModel(m) : U && UCLX.K[k] ? uclModel(m, k) : U && UCLX.POOL[k] ? (x => x && {...x, uclPool: true})(statModel(m, k, UCLX.POOL[k])) : REFX[k] ? statModel(m, k, REFX[k].K) : statModel(m, k);
       if (v) { eh = v.h.exp; ea = v.a.exp; total = eh + ea; sm = v; }
 
     }
@@ -905,7 +912,7 @@ function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
   const L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
-  const P = e.sm?.v2 && VARF[k] && (k === 'shots' || e.sm.ucl || e.sm.uclPool || REFX[k]) ? negbin(est, L.line, VARF[k]) : poisson(est, L.line), diff = est == null ? null : est - L.line;
+  const P = e.sm?.v2 && varf(k) && (k === 'shots' || e.sm.ucl || e.sm.uclPool || REFX[k]) ? negbin(est, L.line, varf(k)) : poisson(est, L.line), diff = est == null ? null : est - L.line;
   // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const hist = side === 't' ? [...series(m.h, k, WIN, false, ven(m.h), true), ...series(m.a, k, WIN, false, ven(m.a), true)]
@@ -1035,13 +1042,13 @@ function discPanel(m) {
     ${tr('Φάουλ που κάνει', a(H('fouls'), 1), a(A('fouls'), 1), 1)}${tr('Φάουλ που δέχεται', a(H('fouls'), 0), a(A('fouls'), 0), 1)}${tr('Φάουλ στο ματς', t2(H('fouls')), t2(A('fouls')), 1)}
     <tr><td class="t">Αγώνες</td><td class="num">${H('cards')?.c || 0}</td><td class="num">${A('cards')?.c || 0}</td></tr></tbody></table>`;
   const R = m.ref ? refInfo(m.ref.id) : null;
-  const refTbl = !m.ref ? '<p class="empty">Δεν έχει οριστεί ακόμα διαιτητής.<br>Η εκτίμηση βγαίνει μόνο από τις ομάδες.</p>'
+  const refTbl = !m.ref ? '<p class="empty">Δεν έχει οριστεί ακόμα διαιτητής.<br>Μέχρι να οριστεί, μετράει ένας μέσος διαιτητής.</p>'
     : !R.n ? `<p class="empty">${esc(m.ref.name)}<br>Χωρίς αγώνες στη βάση μας.</p>`
     : `<div class="rname">${esc(m.ref.name)}<small>Champions + Europa · 3 σεζόν</small></div><div class="rt">${[
       ['Αγώνες', R.n], ['Κάρτες/αγ', fmt(R.cards, 2)], ['Κίτρινες/αγ', fmt(R.yellow, 2)], ['Κόκκινες', R.red], ['Κάρτες γηπ.', fmt(R.cH, 2)], ['Κάρτες φιλ.', fmt(R.cA, 2)],
       ['Over 3,5', pct(R.o35)], ['Over 4,5', pct(R.o45)], ['Φάουλ/αγ', fmt(R.fouls, 1)], ['Πέναλτι', R.pens]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${refCompRows(m.ref.id)}`;
   const formula = m.ref && R && R.n ? `Εκτίμηση: 33% ${esc(m.ref.name)} · 33% ${esc(th.short)} · 33% ${esc(ta.short)}` : `Εκτίμηση: 50% ${esc(th.short)} · 50% ${esc(ta.short)}`;
-  return `<div class="dgrid"><div class="dp"><div class="dk">Ομάδες</div>${teamsTbl}</div><div class="dp"><div class="dk">Διαιτητής</div>${refTbl}</div></div><p class="note dform">${formula}</p>`;
+  return `<div class="dgrid"><div class="dp"><div class="dk">Ομάδες</div>${teamsTbl}</div><div class="dp"><div class="dk">Διαιτητής</div>${refTbl}</div></div>`;
 }
 // «Πώς βγήκε»: τα κομμάτια του μοντέλου για το στατιστικό που άνοιξες
 const SHOW_MODEL_INFO = false;   // true = ξαναεμφανίζεται το «Πώς βγήκε»
@@ -1134,7 +1141,7 @@ function route() {
 }
 addEventListener('hashchange', route); route();
 
-const COMPS = {ucl: 'Champions League', uel: 'Europa League'};
+const COMPS = {ucl: 'Champions League', uel: 'Europa League', epl: 'Premier League', laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', superleague: 'Super League'};
 // Σεζόν: η πρώτη είναι η τρέχουσα (αρχείο data/ucl.json), οι υπόλοιπες data/ucl-2025-2026.json κ.λπ.
 const SEASONS = [['2026/2027', ''], ['2025/2026', '-2025-2026'], ['2024/2025', '-2024-2025']];
 const sLabel = n => n.replace(/^(\d{4})\/\d{2}(\d{2})$/, '$1-$2');
@@ -1142,6 +1149,7 @@ let comp = 'ucl', season = '2026/2027';
 try { comp = COMPS[localStorage.getItem('comp')] ? localStorage.getItem('comp') : 'ucl'; const sv = localStorage.getItem('season'); /* πάντα η τρέχουσα σεζόν */ } catch {}
 $('#seasons').innerHTML = [...SEASONS.map(([n]) => [n, sLabel(n)]), ['all', 'ΚΑΙ ΟΙ 3']].map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join('');
 $('#comps').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.c !== comp) load(b.dataset.c, season); };
+$('#comps2').onclick = $('#comps').onclick;
 $('#seasons').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.s !== season) load(comp, b.dataset.s); };
 function clear() {
   for (const id of ['#kpis', '#upList', '#tTable', '#mTable', '#rTable', '#rDetail', '#pGrid', '#sTable', '#mList']) $(id).innerHTML = '';
@@ -1157,7 +1165,7 @@ let loadId = 0;
 function load(c, s) {
   const id = ++loadId; comp = c; season = s;
   try { localStorage.setItem('comp', c); localStorage.setItem('season', s); } catch {}
-  document.querySelectorAll('#comps button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  document.querySelectorAll('#comps button, #comps2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
   document.querySelectorAll('#seasons button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
   $('#title').innerHTML = `${esc(COMPS[c].toUpperCase())} <span class="accent">Stats</span>`;
   document.title = `${COMPS[c]} ${s === 'all' ? '2024-27' : sLabel(s)} · Στατιστικά`;
@@ -1165,8 +1173,8 @@ function load(c, s) {
   const list = s === 'all' ? SEASONS : SEASONS.filter(x => x[0] === s);
   // φορτώνονται πάντα και οι 3 σεζόν: οι διαιτητές στις εκτιμήσεις μετρούν όλο το ιστορικό τους
   // και η άλλη διοργάνωση: ο διαιτητής μετράει όλα τα ευρωπαϊκά του ματς (Champions + Europa, 3 σεζόν)
-  const other = c === 'ucl' ? 'uel' : 'ucl';
-  const pOther = Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${other}${suf}.json`).then(d => tagSeason(d, other))));
+  const other = DOMESTIC.has(c) ? null : c === 'ucl' ? 'uel' : 'ucl';
+  const pOther = other ? Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${other}${suf}.json`).then(d => tagSeason(d, other)))) : Promise.resolve([]);
   Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(d => tagSeason(d, c)))).then(async res => {
     const resO = await pOther;
     if (id !== loadId) return;
