@@ -1,4 +1,4 @@
-// Τραβάει δεδομένα Champions League (data/ucl.json) και Europa League (data/uel.json) από το Sportmonks API v3.
+// Τραβάει δεδομένα Champions League (data/ucl.json), Europa League (data/uel.json) και των 5 εγχώριων πρωταθλημάτων από το Sportmonks API v3.
 // Τρέχει από το GitHub Action. Χρειάζεται το SPORTMONKS_TOKEN (GitHub Secret).
 // Σεζόν: η πρώτη του SEASONS είναι η τρέχουσα και ενημερώνεται κάθε μέρα (data/ucl.json).
 // Οι προηγούμενες (data/ucl-2025-2026.json κ.λπ.) κατεβαίνουν μία φορά· με REFRESH_PAST=1 ξανακατεβαίνουν.
@@ -11,6 +11,12 @@ const TOKEN = process.env.SPORTMONKS_TOKEN;
 const COMPS = [
   { code: 'ucl', id: 2, name: 'UEFA Champions League' },
   { code: 'uel', id: 5, name: 'UEFA Europa League' },
+  // εγχώρια πρωταθλήματα (ίδια μορφή αρχείων: data/epl.json, data/epl-2025-2026.json …)
+  { code: 'epl', id: 8, name: 'Premier League' },
+  { code: 'laliga', id: 564, name: 'La Liga' },
+  { code: 'seriea', id: 384, name: 'Serie A' },
+  { code: 'bundesliga', id: 82, name: 'Bundesliga' },
+  { code: 'superleague', id: 325, name: 'Super League' },
 ];
 const SEASONS = (process.env.SEASONS || '2026/2027,2025/2026,2024/2025').split(',').map(x => x.trim()).filter(Boolean);
 const REFRESH_PAST = process.env.REFRESH_PAST === '1';
@@ -213,7 +219,7 @@ function total(v) {
 async function refereeStats() {
   const ids = new Map();
   for (const f of await readdir(OUT_DIR)) {
-    if (!/^(ucl|uel)(-\d{4}-\d{4})?\.json$/.test(f)) continue;
+    if (!/^(ucl|uel|epl|laliga|seriea|bundesliga|superleague)(-\d{4}-\d{4})?\.json$/.test(f)) continue;
     const d = JSON.parse(await readFile(`${OUT_DIR}/${f}`, 'utf8'));
     for (const m of d.matches || []) if (m.ref) ids.set(m.ref.id, m.ref.name);
   }
