@@ -668,10 +668,10 @@ function statModel(m, k, KK = SH.K) {
 // league phase από ματς league phase · play-offs από ματς play-off με σημείο εκκίνησης το rating της league phase (K 20)
 // · στη ρεβάνς: όποιος κυνηγάει ×1,26 σουτ / ×1,30 στο τέρμα, όποιος προηγείται ×0,96 (χωρίς διάκριση 1 ή 2+ γκολ: στον έλεγχο βγήκε χειρότερο)
 const UCLX = {K_KO: 20,
-  K: {shots: 10, sot: 10, goalKicks: 20, throwIns: 20, corners: 20},   // K league phase ανά στατιστικό (league phase / play-offs χωριστά)
+  K: {shots: 10, sot: 10, goalKicks: 20, throwIns: 20, corners: 20, freeKicks: 20},   // K league phase ανά στατιστικό (league phase / play-offs χωριστά)
   POOL: {tackles: 10, offsides: 20},   // «στυλ ομάδας»: όλα τα ματς μαζί (league phase + play-offs), με αυτό το K
   // ρεβάνς: c = κυνηγάει, l = ισόπαλη, d = προηγείται (στα άουτ ανάποδα: όποιος προηγείται παίρνει τα άστοχα σουτ του αντιπάλου)
-  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}, corners: {c: 1, l: 1, d: 1}}};
+  GS: {shots: {c: 1.26, l: 1.05, d: 0.96}, sot: {c: 1.30, l: 1.19, d: 0.96}, goalKicks: {c: 1, l: 1, d: 1.22}, throwIns: {c: 1, l: 1, d: 1}, corners: {c: 1, l: 1, d: 1}, freeKicks: {c: 1, l: 1, d: 1}}};
 const isKO = m => !m.q && !/league/i.test(m.stage || '');
 function uclModel(m, k) {
   const {ms, g: gAll} = statBase(k), season = m.season || SEASONS[0][0];
@@ -709,7 +709,7 @@ function uclModel(m, k) {
   }
   return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
 }
-const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
+const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6, freeKicks: 1.35};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // ΚΑΡΤΕΣ & ΦΑΟΥΛ (backtest 594 ευρωπαϊκά ματς, Champions + Europa):
 // σύνολο = (1−w) × ομάδες + w × (μ.ο. διοργάνωσης × αυστηρότητα διαιτητή) · κάρτες × κρισιμότητα
 // αυστηρότητα = (Σ λόγων των ευρωπαϊκών ματς του + K) / (ματς + K), λόγος = σύνολο ματς ÷ μ.ο. της διοργάνωσης εκείνη τη σεζόν
