@@ -188,7 +188,9 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .tile .tk{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text-faint)}
 .tile .tv{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
 .tile .tv b{font:700 13px "IBM Plex Mono",monospace;flex:1}.tile .tv b.tt{color:var(--accent);font-size:14px}.tile .tv i{font-style:normal;color:var(--text-faint)}
-.tile .tv b.up{text-decoration:underline 2px var(--accent);text-underline-offset:3px}.tile .tv b.dn{text-decoration:underline 2px var(--rose);text-underline-offset:3px}
+.tile .tv{align-items:flex-start}.tile .tv .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.tile .tv small{font:600 10.5px "IBM Plex Mono",monospace;white-space:nowrap}.tile .tv small.ln{color:var(--text-dim);border-top:1px solid var(--border);padding-top:2px;margin-top:2px;width:100%}
+.tile .tv small.vv{color:var(--text-faint)}.tile .tv small.vv.pos{color:var(--text);font-weight:800}
 .est.one{margin:0 16px 12px}.dform{margin:0 16px 10px}
 .mi{margin:0 16px 12px}details.mi summary{cursor:pointer;font-size:12px;font-weight:600;color:#7c9cff;padding:4px 0}details.mi .dt td.num small{font-size:10px}
 .circs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -928,11 +930,27 @@ function lineBox(m, k, side, E) {
     <div class="lbh"><b>LINES ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · γράψε όποια θες: ανά ομάδα ή σύνολο</div>${sides.map(row).join('')}
 </div>`;
 }
+function lineP(e, k, side, est, line) {
+  if (est == null) return null;
+  return k === 'passesOk' ? negbin(est, line, passVf(side)) : e.sm?.v2 && varf(k) && (k === 'shots' || e.sm.ucl || e.sm.uclPool || REFX[k]) ? negbin(est, line, varf(k)) : poisson(est, line);
+}
+// Για τα κουτάκια: γραμμή εταιρείας και το καλύτερο value (Over ή Under) σε κείμενο
+function lineMini(m, k, side, E) {
+  const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
+  if (!L || L.line == null) return '';
+  const P = lineP(e, k, side, est, L.line);
+  const ev = (o, p) => o == null || !P ? null : p * o + P.push - 1;
+  const c = [['O', ev(L.over, P?.over)], ['U', ev(L.under, P?.under)]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+  const lnTxt = String(L.line).replace('.', ',');
+  const r = c ? Math.round(c[1] * 100) : 0;
+  const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
+  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : ''}">${vTxt}</small>`;
+}
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
   const L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
-  const P = k === 'passesOk' ? negbin(est, L.line, passVf(side)) : e.sm?.v2 && varf(k) && (k === 'shots' || e.sm.ucl || e.sm.uclPool || REFX[k]) ? negbin(est, L.line, varf(k)) : poisson(est, L.line), diff = est == null ? null : est - L.line;
+  const P = lineP(e, k, side, est, L.line), diff = est == null ? null : est - L.line;
   // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const hist = side === 't' ? [...series(m.h, k, WIN, false, ven(m.h), true), ...series(m.a, k, WIN, false, ven(m.a), true)]
@@ -1092,8 +1110,7 @@ function modelInfo(m, k, E) {
 }
 function tileHTML(m, E, k, open) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k];
-  const mark = sd => { const L = LINES[lkey(m.id, k, sd)], v = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; return L && L.line != null && v != null ? (v > L.line ? ' up' : ' dn') : ''; };
-  const val = (v, sd, cls = '') => `<b class="${cls}${mark(sd)}">${fmt(v, d)}</b>`;
+  const val = (v, sd, cls = '') => `<span class="col"><b class="${cls}">${fmt(v, d)}</b>${lineMini(m, k, sd, E)}</span>`;
   const body = k === 'possession' ? `${val(e.h, 'h')}<i>–</i>${val(e.a, 'a')}` : `${val(e.h, 'h')}${val(e.t, 't', 'tt')}${val(e.a, 'a')}`;
   return `<button type="button" class="tile${open === k ? ' on' : ''}${REF_STATS.has(k) ? ' ref' : ''}" data-t="${k}" aria-expanded="${open === k}"><span class="tk">${TILE[k]}</span><span class="tv">${body}</span></button>`;
 }
