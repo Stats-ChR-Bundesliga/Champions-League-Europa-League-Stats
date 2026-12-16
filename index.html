@@ -879,6 +879,22 @@ let LINES = {};
 try { LINES = JSON.parse(localStorage.getItem('lines') || '{}'); } catch {}
 const lkey = (mid, k, side) => `${mid}:${k}:${side}`;
 const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
+// ΕΙΣΑΓΩΓΗ LINES ΑΠΟ ΣΥΝΔΕΣΜΟ: ?L=<base64url του JSON [[matchId, στατιστικό, 'h'|'a'|'t', line, over, under], ...]>
+// (τον φτιάχνει ο Claude από σκρίνσοτ της στοιχηματικής). Γράφει πάνω από ίδιες γραμμές, κρατά τις υπόλοιπες.
+let IMPORTED = 0;
+try {
+  const raw = new URLSearchParams(location.search).get('L');
+  if (raw) {
+    const arr = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')));
+    for (const [mid, k, sd, line, over, under] of arr) {
+      if (!mid || !k || !['h', 'a', 't'].includes(sd)) continue;
+      LINES[lkey(mid, k, sd)] = {line: num(line), over: num(over), under: num(under), t: Date.now()}; IMPORTED++;
+    }
+    localStorage.setItem('lines', JSON.stringify(LINES));
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+} catch {}
+if (IMPORTED) setTimeout(() => { const d = document.createElement('div'); d.textContent = `✓ Μπήκαν ${IMPORTED} γραμμές από τον σύνδεσμο`; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f8f5f;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px system-ui;z-index:9999;box-shadow:0 4px 16px #0006'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }, 800);
 function saveLine(key, o) {
   if (o.line == null && o.over == null && o.under == null) delete LINES[key]; else LINES[key] = {...o, t: Date.now()};
   try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
