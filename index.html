@@ -185,12 +185,12 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:stretch;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:7px 8px;cursor:pointer;text-align:center;color:var(--text);min-height:54px}
 .tile:hover{border-color:var(--text-faint)}.tile.on{border-color:var(--accent);box-shadow:var(--glow-accent);background:linear-gradient(rgba(18,230,173,.12),rgba(18,230,173,0)),var(--surface-2)}
 .tile.ref{border-color:rgba(255,111,149,.35)}.tile.ref.on{border-color:var(--rose);box-shadow:0 0 16px -4px rgba(255,111,149,.6)}
-.tile .tk{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text-faint)}
+.tile .tk{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text-faint)}
 .tile .tv{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
-.tile .tv b{font:700 13px "IBM Plex Mono",monospace;flex:1}.tile .tv b.tt{color:var(--accent);font-size:14px}.tile .tv i{font-style:normal;color:var(--text-faint)}
+.tile .tv b{font:700 16px "IBM Plex Mono",monospace;flex:1}.tile .tv b.tt{color:var(--accent);font-size:17px}.tile .tv i{font-style:normal;color:var(--text-faint)}
 .tile .tv{align-items:flex-start}.tile .tv .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
-.tile .tv small{font:600 10.5px "IBM Plex Mono",monospace;white-space:nowrap}.tile .tv small.ln{color:var(--text-dim);border-top:1px solid var(--border);padding-top:2px;margin-top:2px;width:100%}
-.tile .tv small.vv{color:var(--text-faint)}.tile .tv small.vv.pos{color:var(--text);font-weight:800}
+.tile .tv small{font:600 13px "IBM Plex Mono",monospace;white-space:nowrap}.tile .tv small.ln{color:var(--text-dim);border-top:1px solid var(--border);padding-top:2px;margin-top:2px;width:100%}
+.tile .tv small.vv{color:var(--text-faint)}.tile .tv small.vv.pos{color:var(--accent);font-weight:800}.tile .tv small.vv.neg{color:var(--rose);font-weight:700}
 .est.one{margin:0 16px 12px}.dform{margin:0 16px 10px}
 .mi{margin:0 16px 12px}details.mi summary{cursor:pointer;font-size:12px;font-weight:600;color:#7c9cff;padding:4px 0}details.mi .dt td.num small{font-size:10px}
 .circs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -944,7 +944,7 @@ function lineMini(m, k, side, E) {
   const lnTxt = String(L.line).replace('.', ',');
   const r = c ? Math.round(c[1] * 100) : 0;
   const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
-  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : ''}">${vTxt}</small>`;
+  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
