@@ -190,6 +190,8 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .tile .tv b{font:700 15.5px "IBM Plex Mono",monospace;flex:1}.tile .tv b.tt{color:var(--text);font-size:17px}.tile .tv i{font-style:normal;color:var(--text-faint)}
 .tile .tv{align-items:flex-start}.tile .tv .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 .tile .tv small{font:600 13px "IBM Plex Mono",monospace;white-space:nowrap}.tile .tv small.ln{color:var(--text-dim);border-top:1px solid var(--border);padding-top:2px;margin-top:2px;width:100%}
+.tile .tv .stps{display:flex;gap:4px;margin-top:3px}.stps .stp{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:700 15px/1 "IBM Plex Mono",monospace;cursor:pointer;padding:0 4px}
+.stps .stp.off{opacity:.25}.stps.lb{align-self:flex-end;margin-bottom:2px}
 .tile .tv small.vv{color:var(--text-faint)}.tile .tv small.vv.pos{color:var(--accent);font-weight:800}.tile .tv small.vv.neg{color:var(--rose);font-weight:700}
 .est.one{margin:0 16px 12px}.dform{margin:0 16px 10px}
 .mi{margin:0 16px 12px}details.mi summary{cursor:pointer;font-size:12px;font-weight:600;color:#7c9cff;padding:4px 0}details.mi .dt td.num small{font-size:10px}
@@ -883,22 +885,31 @@ const lkey = (mid, k, side) => `${mid}:${k}:${side}`;
 const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
 // ΕΙΣΑΓΩΓΗ LINES ΑΠΟ ΣΥΝΔΕΣΜΟ: ?L=<base64url του JSON [[matchId, στατιστικό, 'h'|'a'|'t', line, over, under], ...]>
 // (τον φτιάχνει ο Claude από σκρίνσοτ της στοιχηματικής). Γράφει πάνω από ίδιες γραμμές, κρατά τις υπόλοιπες.
-let IMPORTED = 0;
-try {
-  const raw = new URLSearchParams(location.search).get('L');
-  if (raw) {
-    const arr = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')));
-    for (const [mid, k, sd, line, over, under] of arr) {
+let IMPORTED = +(sessionStorage.getItem('imported') || 0); sessionStorage.removeItem('imported');
+function importRows(arr) {
+    let n = 0;
+    for (const [mid, k, sd, line, over, under, alts] of arr) {
       if (!mid || !k || !['h', 'a', 't'].includes(sd)) continue;
-      LINES[lkey(mid, k, sd)] = {line: num(line), over: num(over), under: num(under), t: Date.now()}; IMPORTED++;
+      const o = {line: num(line), over: num(over), under: num(under), t: Date.now()};
+      if (Array.isArray(alts) && alts.length) o.alts = alts.map(a => [num(a[0]), num(a[1]), num(a[2])]).sort((x, y) => x[0] - y[0]);
+      LINES[lkey(mid, k, sd)] = o; n++;
     }
     localStorage.setItem('lines', JSON.stringify(LINES));
-    history.replaceState(null, '', location.pathname + location.hash);
-  }
+    return n;
+}
+try {
+  const qs = new URLSearchParams(location.search), raw = qs.get('L'), z = qs.get('Z');
+  const b64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  if (raw) { IMPORTED = importRows(JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')))); history.replaceState(null, '', location.pathname + location.hash); }
+  // ?Z= : ίδιο JSON αλλά συμπιεσμένο (deflate-raw) για πολλούς αγώνες μαζί. Μετά την εισαγωγή ξαναφορτώνει τη σελίδα.
+  if (z) new Response(new Blob([b64(z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+    .then(t => { sessionStorage.setItem('imported', importRows(JSON.parse(t))); location.replace(location.pathname + location.hash); })
+    .catch(() => alert('Ο σύνδεσμος γραμμών δεν διαβάστηκε'));
 } catch {}
 if (IMPORTED) setTimeout(() => { const d = document.createElement('div'); d.textContent = `✓ Μπήκαν ${IMPORTED} γραμμές από τον σύνδεσμο`; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f8f5f;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px system-ui;z-index:9999;box-shadow:0 4px 16px #0006'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }, 800);
 function saveLine(key, o) {
-  if (o.line == null && o.over == null && o.under == null) delete LINES[key]; else LINES[key] = {...o, t: Date.now()};
+  if (o.line == null && o.over == null && o.under == null) delete LINES[key];
+  else { const alts = o.alts || LINES[key]?.alts; LINES[key] = {...o, ...(alts ? {alts} : {}), t: Date.now()}; }
   try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
 }
 // Poisson με μέσο όρο την εκτίμηση: πιθανότητες over / under / ισοπαλίας (push) για τη γραμμή
@@ -923,12 +934,25 @@ function lineBox(m, k, side, E) {
       <div class="lin"><label>Line<input inputmode="decimal" autocomplete="off" data-f="line" value="${esc(v(L.line))}" placeholder="—"></label>
         <label>Over<input inputmode="decimal" autocomplete="off" data-f="over" value="${esc(v(L.over))}" placeholder="—"></label>
         <label>Under<input inputmode="decimal" autocomplete="off" data-f="under" value="${esc(v(L.under))}" placeholder="—"></label>
+        ${L.line != null ? `<span class="stps lb"><button type="button" class="stp" data-st="-1" data-key="${esc(lkey(m.id, k, sd))}">−</button><button type="button" class="stp" data-st="1" data-key="${esc(lkey(m.id, k, sd))}">+</button></span>` : ''}
         <button type="button" class="lclr" aria-label="Καθάρισμα">✕</button></div>
       <div class="lres">${lineRes(m, k, sd, E)}</div></div>`;
   };
   return `<div class="lbox" data-k="${k}" data-side="${side}">
     <div class="lbh"><b>LINES ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · γράψε όποια θες: ανά ομάδα ή σύνολο</div>${sides.map(row).join('')}
 </div>`;
+}
+// − / + : πάει στην προηγούμενη/επόμενη γραμμή της εταιρείας (με τις αποδόσεις της). Χωρίς αποθηκευμένες γραμμές: ±1 χωρίς αποδόσεις
+function stepLine(key, dir) {
+  const L = LINES[key]; if (!L || L.line == null) return;
+  const al = L.alts;
+  if (al && al.length) {
+    let i = al.findIndex(a => a[0] === L.line);
+    if (i < 0) i = dir > 0 ? al.findIndex(a => a[0] > L.line) : al.map(a => a[0] < L.line).lastIndexOf(true);
+    else i += dir;
+    if (i < 0 || i >= al.length) return;
+    saveLine(key, {line: al[i][0], over: al[i][1], under: al[i][2]});
+  } else saveLine(key, {line: L.line + dir, over: null, under: null});
 }
 function lineP(e, k, side, est, line) {
   if (est == null) return null;
@@ -944,7 +968,9 @@ function lineMini(m, k, side, E) {
   const lnTxt = String(L.line).replace('.', ',');
   const r = c ? Math.round(c[1] * 100) : 0;
   const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
-  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small>`;
+  const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
+  const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${lkey(m.id, k, side)}">${d < 0 ? '−' : '+'}</span>`;
+  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small><span class="stps">${st(-1)}${st(1)}</span>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
@@ -1167,6 +1193,13 @@ function toggleCard(card, k) {
   if (nc) window.scrollBy(0, nc.getBoundingClientRect().top - top);
 }
 $('#upList').addEventListener('click', e => {
+  const sp = e.target.closest('.stp');
+  if (sp) {
+    e.preventDefault(); e.stopPropagation(); if (sp.classList.contains('off')) return;
+    stepLine(sp.dataset.key, +sp.dataset.st);
+    const card = sp.closest('.card'), id = card.dataset.mid, m = D.matches.find(x => x.id == id);
+    card.outerHTML = cardHTML(m); return;
+  }
   const t = e.target.closest('.tile'); if (t) { toggleCard(t.closest('.card'), t.dataset.t); return; }
   if (e.target.closest('.ctog') || e.target.closest('.chd .mrow')) toggleCard(e.target.closest('.card'));
 });
