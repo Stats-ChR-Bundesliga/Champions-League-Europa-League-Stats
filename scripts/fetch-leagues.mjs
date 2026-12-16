@@ -23,10 +23,10 @@ const LEAGUES = [
 const STAT_TYPES = {
   42: 'shots', 86: 'sot', 49: 'shotsIn', 50: 'shotsOut', 44: 'dangerous', 43: 'attacks', 45: 'possession',
   34: 'corners', 56: 'fouls', 84: 'yellow', 83: 'red', 51: 'offsides', 60: 'throwIns', 53: 'goalKicks',
-  55: 'freeKicks', 78: 'tackles', 80: 'passes',
+  55: 'freeKicks', 78: 'tackles', 80: 'passes', 81: 'passesOk',
 };
 const FINISHED = new Set(['FT', 'AET', 'FT_PEN', 'AWARDED']);
-const VERSION = 1;
+const VERSION = 2;   // 2: + εύστοχες πάσες (81) — οι παλιές σεζόν ξανακατεβαίνουν μία φορά
 
 if (!TOKEN && !MOCK_DIR) { console.error('Λείπει το SPORTMONKS_TOKEN.'); process.exit(1); }
 
