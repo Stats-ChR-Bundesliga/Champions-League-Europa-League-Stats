@@ -718,6 +718,8 @@ function uclModel(m, k) {
 // εγχώρια: μετρημένη σε 5 πρωταθλήματα (κάρτες ≈ Poisson)
 const VARF_DOM = {shots: 1.75, sot: 1.15, corners: 1.5, goalKicks: 1.4, throwIns: 1.45, freeKicks: 1.15, fouls: 1.15, cards: 1, tackles: 1.45, offsides: 1.2};
 const varf = k => (DOMESTIC.has(comp) ? VARF_DOM : VARF)[k];
+// σύνολο αγώνα στα πρωταθλήματα (μετρημένο 2024-26, 5 λίγκες): η διασπορά του αθροίσματος διαφέρει από της ομάδας
+const VARF_DOM_T = {shots: 1.3, sot: 1.05, corners: 1.15, goalKicks: 1.05, throwIns: 1.6, freeKicks: 1.8, fouls: 1.15, cards: 1.15, tackles: 1.6, offsides: 1.2};
 // ΕΥΣΤΟΧΕΣ ΠΑΣΕΣ: διακύμανση ≈ VF × μ, μετρημένη στα ματς 2025-27 (ανά ομάδα / σύνολο αγώνα).
 // Οι δύο ομάδες κινούνται αντίθετα (κατοχή), γι' αυτό το σύνολο έχει μικρότερη διασπορά από το άθροισμα.
 const PASSVF = {dom: {team: 19, t: 10}, eu: {team: 30, t: 22}};
@@ -954,17 +956,34 @@ function stepLine(key, dir) {
     saveLine(key, {line: al[i][0], over: al[i][1], under: al[i][2]});
   } else saveLine(key, {line: L.line + dir, over: null, under: null});
 }
+// ΡΕΑΛΙΣΤΙΚΟ VALUE: μισό το μοντέλο, μισό η αγορά (πιθανότητα εταιρείας χωρίς το γκανιότα της).
+// Το μοντέλο κάνει λάθος στον μέσο όρο (όχι μόνο στη διασπορά), γι' αυτό το καθαρό value βγαίνει φουσκωμένο.
+const MKT_W = 0.5;
+function bookP(L) {
+  const io = L.over ? 1 / L.over : null, iu = L.under ? 1 / L.under : null;
+  if (io && iu) return {over: io / (io + iu), under: iu / (io + iu)};
+  return {over: io ? io / 1.06 : null, under: iu ? iu / 1.06 : null};
+}
+function realEV(P, L) {
+  if (!P) return {o: null, u: null};
+  const B = bookP(L), mix = (pm, pb) => pb == null ? pm : (1 - MKT_W) * pm + MKT_W * pb * (1 - P.push);
+  const ev = (o, p) => o == null ? null : p * o + P.push - 1;
+  return {o: ev(L.over, mix(P.over, B.over)), u: ev(L.under, mix(P.under, B.under))};
+}
 function lineP(e, k, side, est, line) {
   if (est == null) return null;
-  return k === 'passesOk' ? negbin(est, line, passVf(side)) : e.sm?.v2 && varf(k) && (k === 'shots' || e.sm.ucl || e.sm.uclPool || REFX[k]) ? negbin(est, line, varf(k)) : poisson(est, line);
+  if (k === 'passesOk') return negbin(est, line, passVf(side));
+  // negative binomial για όλα: διακύμανση = vf × μ (ομάδα: varf, σύνολο αγώνα: VARF_DOM_T στα πρωταθλήματα)
+  const vf = side === 't' && DOMESTIC.has(comp) ? VARF_DOM_T[k] : varf(k);
+  return vf && vf > 1.02 ? negbin(est, line, vf) : poisson(est, line);
 }
 // Για τα κουτάκια: γραμμή εταιρείας και το καλύτερο value (Over ή Under) σε κείμενο
 function lineMini(m, k, side, E) {
   const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
   const P = lineP(e, k, side, est, L.line);
-  const ev = (o, p) => o == null || !P ? null : p * o + P.push - 1;
-  const c = [['O', ev(L.over, P?.over)], ['U', ev(L.under, P?.under)]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+  const RV = realEV(P, L);
+  const c = [['O', RV.o], ['U', RV.u]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
   const lnTxt = String(L.line).replace('.', ',');
   const r = c ? Math.round(c[1] * 100) : 0;
   const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
@@ -984,13 +1003,13 @@ function lineRes(m, k, side, E) {
   const hO = hist.filter(x => x.v > L.line).length, hU = hist.filter(x => x.v < L.line).length;
   const fair = p => p > 0 ? fmt((1 - (P?.push || 0)) / p, 2) : '–';
   const ev = (odds, p) => odds == null || !P ? null : p * odds + P.push - 1;
-  const evO = ev(L.over, P?.over), evU = ev(L.under, P?.under);
+  const evO = ev(L.over, P?.over), evU = ev(L.under, P?.under), RV = realEV(P, L);
   const tile = (kk, vv, cls = '') => `<div class="pill ${cls}"><div class="k">${kk}</div><div class="v">${vv}</div></div>`;
   const evTile = (lab, x) => x == null ? '' : tile(lab, `${x > 0 ? '+' : ''}${Math.round(x * 100)}%`, x > 0 ? '' : 'neg');
   return `<div class="kpis">${tile('Απόσταση', diff == null ? '–' : `${diff > 0 ? '+' : ''}${fmt(diff, d)}`, diff > 0 ? '' : 'neg')}
     ${tile('Πιθαν. Over', P ? pct(P.over) : '–', 'avg')}${tile('Δίκαιη Over', P ? fair(P.over) : '–', 'avg')}${tile('Δίκαιη Under', P ? fair(P.under) : '–', 'avg')}
     ${tile('Ιστορικό Over', hist.length ? `${hO}/${hist.length}` : '–', 'gold')}${tile('Ιστορικό Under', hist.length ? `${hU}/${hist.length}` : '–', 'gold')}
-    ${evTile('Value Over', evO)}${evTile('Value Under', evU)}</div>`;
+    ${evTile('Ρεαλ. value Over', RV.o)}${evTile('Ρεαλ. value Under', RV.u)}${evTile('Value μοντέλου Over', evO)}${evTile('Value μοντέλου Under', evU)}</div>`;
 }
 // side: 'h' = γηπεδούχος κάνει + φιλοξενούμενος δέχεται, 'a' = ανάποδα, 't' = σύνολο αγώνα στα ματς κάθε ομάδας
 function charts(m, k, E, side = 'h') {
