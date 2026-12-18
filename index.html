@@ -214,7 +214,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .mi{margin:0 16px 12px}details.mi summary{cursor:pointer;font-size:12px;font-weight:600;color:#7c9cff;padding:4px 0}details.mi .dt td.num small{font-size:10px}
 .circs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .circs .cl{display:flex;flex-direction:column;margin-right:6px}.circs .cl b{font:700 13px "IBM Plex Mono",monospace}.circs .cl span{font:600 9.5px "IBM Plex Mono",monospace;color:var(--text-faint)}
-.circ{width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid;background:var(--surface-2)}
+.circ{cursor:pointer;width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid;background:var(--surface-2)}
 .circ b{font:700 14px "IBM Plex Mono",monospace}.circ span{font:600 9px "IBM Plex Mono",monospace;color:var(--text-dim)}
 .circ.hi{border-color:rgba(18,230,173,.7);background:linear-gradient(rgba(18,230,173,.18),rgba(18,230,173,.04))}.circ.mid{border-color:rgba(255,200,97,.6);background:linear-gradient(rgba(255,200,97,.16),rgba(255,200,97,.03))}
 .circ.lo{border-color:rgba(255,111,149,.6);background:linear-gradient(rgba(255,111,149,.16),rgba(255,111,149,.03))}.circ.cur{box-shadow:0 0 14px -3px currentColor;transform:scale(1.06)}
@@ -939,7 +939,7 @@ function circles(m, k, side, E) {
     if (R && (R.o != null || R.u != null)) { under = R.u != null && (R.o == null || R.u > R.o); const v = under ? R.u : R.o; vtxt = ` · ${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`; }
   }
   const c = n => { const S = pool(n); if (!S.length) return ''; const p = S.filter(x => under ? x.v < line : x.v > line).length / S.length;
-    return `<div class="circ ${p >= .65 ? 'hi' : p >= .4 ? 'mid' : 'lo'}${n === WIN ? ' cur' : ''}"><b>${Math.round(p * 100)}%</b><span>L${n}</span></div>`; };
+    return `<div class="circ ${p >= .65 ? 'hi' : p >= .4 ? 'mid' : 'lo'}${n === WIN ? ' cur' : ''}" data-w="${n}" role="button" tabindex="0" title="Μέσος όρος από τους τελευταίους ${n}"><b>${Math.round(p * 100)}%</b><span>L${n}</span></div>`; };
   return `<div class="circs"><div class="cl"><b>${esc(who)}</b><span>${under ? 'UNDER' : 'OVER'} ${fmt(line, d)} ${bk != null ? '· LINE' : '· ΕΚΤ.'}${vtxt}</span></div>${[5, 10, 15].map(c).join('')}</div>`;
 }
 // LINES ΕΤΑΙΡΕΙΑΣ: ο χρήστης γράφει line + αποδόσεις, τα κρατάει ο browser του (localStorage)
