@@ -668,6 +668,34 @@ function statLevel(g, season) {
   if (!prev || cur.n >= 18) return cur;
   return {h: (cur.h * cur.n + prev.h * 18) / (cur.n + 18), a: (cur.a * cur.n + prev.a * 18) / (cur.n + 18), n: cur.n};
 }
+// ΔΙΟΡΘΩΣΗ ΑΝΤΙΠΑΛΟΥ (μόνο πρωταθλήματα, backtest 5 πρωταθλημάτων × 2 σεζόν): κάθε ματς ζυγίζεται με την ποιότητα του αντιπάλου.
+// Επίθεση(Α) = Σ βάρος × λόγος / Άμυνα(αντιπάλου) · Άμυνα(Β) = Σ βάρος × λόγος / Επίθεση(αντιπάλου) · επαναλήψεις μέχρι να σταθεροποιηθεί
+const SOS = {ON: true, IT: 12};
+const SOSC = {};
+function sosTable(rows, season, KK) {
+  // rows: [{h, a, rx, ry, season}] με rx/ry = στατιστικό / μ.ο. διοργάνωσης (έδρα) · επιστρέφει {t: {att, def, na, nd}}
+  const R = {};
+  for (const x of rows) for (const t of [x.h, x.a]) R[t] ||= {att: 1, def: 1, w: 0, n: 0};
+  for (const x of rows) { const ww = x.season === season ? SH.W : 1; R[x.h].w += ww; R[x.a].w += ww; R[x.h].n++; R[x.a].n++; }
+  for (let it = 0; it < SOS.IT; it++) {
+    const sa = {}, sd = {};
+    for (const x of rows) {
+      const ww = x.season === season ? SH.W : 1, H = R[x.h], A = R[x.a];
+      sa[x.h] = (sa[x.h] || 0) + ww * x.rx / A.def; sa[x.a] = (sa[x.a] || 0) + ww * x.ry / H.def;
+      sd[x.a] = (sd[x.a] || 0) + ww * x.rx / H.att; sd[x.h] = (sd[x.h] || 0) + ww * x.ry / A.att;
+    }
+    for (const t in R) { const o = R[t]; o.att2 = ((sa[t] || 0) + KK) / (o.w + KK); o.def2 = ((sd[t] || 0) + KK) / (o.w + KK); }
+    for (const t in R) { R[t].att = R[t].att2; R[t].def = R[t].def2; }
+  }
+  return R;
+}
+function sosRate(k, KK, season, cut, ms, gOf) {
+  // πίνακας για όλα τα ματς πριν από το cut · cache ανά στατιστικό/σεζόν/K/πλήθος ματς
+  const rows = [];
+  for (const {m: x, v} of ms) { if (x.date >= cut) continue; const G = gOf(x); if (!G || !G.h || !G.a) continue; rows.push({h: x.h, a: x.a, rx: v[0] / G.h, ry: v[1] / G.a, season: x.season}); }
+  const key = [comp, k, season, KK, rows.length, ALLM.length].join('|');
+  return SOSC[key] ||= sosTable(rows, season, KK);
+}
 function statModel(m, k, KK = SH.K) {
   const {ms, g} = statBase(k), season = m.season || SEASONS[0][0], L = statLevel(g, season);
   if (!L || !L.h || !L.a) return null;
@@ -683,7 +711,12 @@ function statModel(m, k, KK = SH.K) {
     const d = DOMESTIC.has(comp) ? null : domRating(t, k, m.date, season), prior = d ? 1 + SH.BETA * ((att ? d.att : d.def) - 1) : 1;
     return {r: (s + KK * prior) / (w + KK), n, prior, dom: d};
   };
-  const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
+  let hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
+  if (SOS.ON && DOMESTIC.has(comp)) {
+    const R = sosRate(k, KK, season, m.date - 3 * 3600e3, ms, x => g[x.season]), z = {att: 1, def: 1};
+    const H = R[m.h] || z, A = R[m.a] || z;
+    hA = {...hA, raw: hA.r, r: H.att, sos: true}; hD = {...hD, raw: hD.r, r: H.def, sos: true}; aA = {...aA, raw: aA.r, r: A.att, sos: true}; aD = {...aD, raw: aD.r, r: A.def, sos: true};
+  }
   return {v2: true, L, h: {exp: L.h * hA.r * aD.r, att: hA, def: hD}, a: {exp: L.a * aA.r * hD.r, att: aA, def: aD}};
 }
 // ΜΟΝΟ CHAMPIONS LEAGUE, σουτ & σουτ στο τέρμα (backtest 3 σεζόν):
@@ -724,7 +757,12 @@ function uclModel(m, k) {
     const z = sum(t, att, true);
     return {...lp, lpR: lp.r, nKO: z.n, r: (z.s + UCLX.K_KO * lp.r) / (z.w + UCLX.K_KO)};
   };
-  const hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
+  let hA = rate(m.h, 1), hD = rate(m.h, 0), aA = rate(m.a, 1), aD = rate(m.a, 0);
+  if (SOS.ON && DOMESTIC.has(comp)) {
+    const R = sosRate(k, UCLX.K[k] || SH.K, season, m.date - 3 * 3600e3, ms, x => g[x.season + 'L']), z = {att: 1, def: 1};
+    const H = R[m.h] || z, A = R[m.a] || z;
+    hA = {...hA, raw: hA.r, r: H.att, sos: true}; hD = {...hD, raw: hD.r, r: H.def, sos: true}; aA = {...aA, raw: aA.r, r: A.att, sos: true}; aD = {...aD, raw: aD.r, r: A.def, sos: true};
+  }
   let fh = 1, fa = 1, leg = null;
   if (isKO(m)) {
     const f = D.matches.find(x => x.done && x.season === m.season && x.stage === m.stage && x.h === m.a && x.a === m.h && x.date < m.date);
@@ -1262,7 +1300,7 @@ function vbCtx(c) {
       T: Object.assign({}, ...all.slice().reverse().map(d => d.teams || {})), D: {matches: A}, byId: Object.fromEntries(A.map(m => [m.id, m]))};
   });
 }
-function vbClear() { for (const o of [LGC, SHC, RFC]) for (const k in o) delete o[k]; }
+function vbClear() { for (const o of [LGC, SHC, RFC, SOSC]) for (const k in o) delete o[k]; }
 function withCtx(X, fn) {
   const sv = {comp, ALLM, POOL, D, T};
   comp = X.c; ALLM = X.ALLM; POOL = X.POOL; D = X.D; T = X.T; vbClear();
@@ -1370,7 +1408,9 @@ const getJSON = f => fetch(f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw 
 function tagSeason(d, cc) {
   // προκριματικοί = ό,τι παίχτηκε πριν από την πρώτη αγωνιστική της league phase της σεζόν
   const lp = d.matches.filter(m => /league/i.test(m.stage)).map(m => m.date), start = lp.length ? Math.min(...lp) - 864e5 : -Infinity;
-  for (const m of d.matches) { m.q = m.date < start; m.season = d.season; if (cc) m.comp = cc; }
+  // στα πρωταθλήματα δεν υπάρχουν προκριματικά (η Super League έχει στάδιο «Conference League Play-off Group» που αλλιώς έκοβε όλη την κανονική περίοδο)
+  const dom = DOMESTIC.has(cc);
+  for (const m of d.matches) { m.q = !dom && m.date < start; m.season = d.season; if (cc) m.comp = cc; }
   return d;
 }
 let loadId = 0;
