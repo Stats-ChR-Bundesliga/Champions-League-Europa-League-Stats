@@ -901,6 +901,13 @@ function circles(m, k, side, E) {
 let LINES = {};
 try { LINES = JSON.parse(localStorage.getItem('lines') || '{}'); } catch {}
 const lkey = (mid, k, side) => `${mid}:${k}:${side}`;
+// Κοινές γραμμές για όλες τις συσκευές: data/lines.json στο repo. Ό,τι είναι πιο πρόσφατο (t) κερδίζει,
+// οπότε οι αλλαγές με τα −/+ σε μια συσκευή μένουν, αλλά κάθε νέο αρχείο από το repo τις ενημερώνει.
+const LINESP = fetch('data/lines.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(S => {
+  let ch = 0;
+  for (const [k, o] of Object.entries(S || {})) { const L = LINES[k]; if (!L || (o.t || 0) > (L.t || 0)) { LINES[k] = o; ch++; } }
+  if (ch) try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
+}).catch(() => {});
 const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
 // ΕΙΣΑΓΩΓΗ LINES ΑΠΟ ΣΥΝΔΕΣΜΟ: ?L=<base64url του JSON [[matchId, στατιστικό, 'h'|'a'|'t', line, over, under], ...]>
 // (τον φτιάχνει ο Claude από σκρίνσοτ της στοιχηματικής). Γράφει πάνω από ίδιες γραμμές, κρατά τις υπόλοιπες.
@@ -1263,6 +1270,7 @@ function withCtx(X, fn) {
 }
 async function vbScan() {
   const id = ++VB.busy, box = $('#vbList');
+  await LINESP;
   const keys = Object.keys(LINES).filter(k => LINES[k]?.line != null);
   if (!keys.length) { box.innerHTML = '<p class="empty">Δεν έχουν περαστεί γραμμές εταιρείας ακόμα.</p>'; return; }
   box.innerHTML = '<p class="empty">Υπολογισμός σε όλα τα πρωταθλήματα…</p>';
@@ -1380,7 +1388,7 @@ function load(c, s) {
   const other = DOMESTIC.has(c) ? null : c === 'ucl' ? 'uel' : 'ucl';
   const pOther = other ? Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${other}${suf}.json`).then(d => tagSeason(d, other)))) : Promise.resolve([]);
   Promise.allSettled(SEASONS.map(([, suf]) => getJSON(`data/${c}${suf}.json`).then(d => tagSeason(d, c)))).then(async res => {
-    const resO = await pOther;
+    const resO = await pOther; await LINESP;
     if (id !== loadId) return;
     const all = res.map(r => r.status === 'fulfilled' ? r.value : null), allO = resO.map(r => r.status === 'fulfilled' ? r.value : null);
     ALLM = all.filter(Boolean).flatMap(d => d.matches).filter(m => m.done);
