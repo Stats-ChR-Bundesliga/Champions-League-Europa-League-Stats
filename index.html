@@ -160,6 +160,9 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .vb .mt{font-size:11.5px;color:var(--text-faint);margin-top:2px}
 .vb .ev{text-align:right}.vb .ev b{display:block;font:800 19px "IBM Plex Mono",monospace;color:var(--accent)}.vb .ev b.lo{color:var(--text)}
 .vb .ev small{font-size:11px;color:var(--text-faint)}
+.vb .res{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-faint);margin-top:5px}
+.vb .res span{font-size:15px}.vb .res.W small{color:var(--accent);font-weight:700}.vb .res.L small{color:#ff6f95;font-weight:700}
+#vbDay .pd{opacity:.75}
 .vb .wr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.vb .wr i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);background:var(--gold-soft);color:var(--gold)}
 .vbh{padding:8px 14px;font-size:11px;letter-spacing:.05em;color:var(--text-faint);border-bottom:1px solid var(--border);text-transform:uppercase}
 </style>
@@ -1365,7 +1368,9 @@ async function vbScan() {
     const E = {};
     for (const key of keys) {
       const [mid, k, sd] = key.split(':'), m = X.byId[mid];
-      if (!m || m.done || m.date < now - 3 * 3600e3) continue;
+      if (!m) continue;
+      const past = m.done || m.date < now - 3 * 3600e3;
+      if (past && m.date < now - 8 * 864e5) continue;   // ιστορικό: τελευταίες 8 μέρες
       const e = (E[mid] ||= estimate(m))[k]; if (!e) continue;
       const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; if (est == null) continue;
       const L0 = LINES[key], al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
@@ -1379,7 +1384,9 @@ async function vbScan() {
           if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
         }
       }
-      if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref});
+      if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past});
+      if (best && past) { const o = out[out.length - 1], res = m.done ? (sd === 't' ? tot(m, k) : val(m, k, sd === 'h' ? 0 : 1)) : null;
+        o.res = res; o.out = res == null ? null : res === best.line ? 'P' : (best.s === 'O' ? res > best.line : res < best.line) ? 'W' : 'L'; }
     }
   });
   VB.rows = out.sort((a, b) => b.rv - a.rv); vbRender();
@@ -1391,9 +1398,18 @@ function vbRender() {
   const lgs = [...new Set(VB.rows.map(r => r.c))];
   $('#vbLg').innerHTML = '<option value="">Όλα τα πρωταθλήματα</option>' + lgs.map(c => `<option value="${c}"${VB.lg === c ? ' selected' : ''}>${esc(COMPS[c])}</option>`).join('');
   const days = [...new Map(VB.rows.map(r => [dayK(r.m.date), r.m.date])).entries()].sort((a, b) => a[1] - b[1]);
-  if (VB.day && !days.some(d => d[0] === VB.day)) VB.day = '';
-  $('#vbDay').innerHTML = `<button type="button" data-d="" aria-pressed="${!VB.day}">ΟΛΕΣ</button>` + days.map(([k, ms]) => `<button type="button" data-d="${k}" aria-pressed="${VB.day === k}">${esc(dayL(ms))}</button>`).join('');
-  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg) && (!VB.day || dayK(r.m.date) === VB.day));
+  const hasPast = VB.rows.some(r => r.past);
+  if (VB.day && VB.day !== 'hist' && !days.some(d => d[0] === VB.day)) VB.day = '';
+  if (VB.day === 'hist' && !hasPast) VB.day = '';
+  const isPastDay = k => VB.rows.every(r => dayK(r.m.date) !== k || r.past);
+  $('#vbDay').innerHTML = (hasPast ? `<button type="button" data-d="hist" aria-pressed="${VB.day === 'hist'}">ΙΣΤΟΡΙΚΟ</button>` : '')
+    + days.filter(([k]) => isPastDay(k)).map(([k, ms]) => `<button type="button" class="pd" data-d="${k}" aria-pressed="${VB.day === k}">${esc(dayL(ms))}</button>`).join('')
+    + `<button type="button" data-d="" aria-pressed="${!VB.day}">ΕΠΟΜΕΝΑ</button>`
+    + days.filter(([k]) => !isPastDay(k)).map(([k, ms]) => `<button type="button" data-d="${k}" aria-pressed="${VB.day === k}">${esc(dayL(ms))}</button>`).join('');
+  const H = VB.day === 'hist', pastDay = H || days.some(([k]) => k === VB.day && VB.rows.every(r => dayK(r.m.date) !== k || r.past));
+  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg)
+    && (H ? r.past : VB.day ? dayK(r.m.date) === VB.day : !r.past));
+  if (H) R.sort((a, b) => b.m.date - a.m.date || b.rv - a.rv);
   const sg = v => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`;
   const row = (r, i) => {
     const w = [];
@@ -1401,15 +1417,20 @@ function vbRender() {
     if (REF_STATS.has(r.k) && !r.ref) w.push('χωρίς διαιτητή');
     if (r.pb != null && Math.abs(r.pm - r.pb) >= 0.25) w.push('μεγάλη διαφωνία με την εταιρεία');
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
-    return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
+    return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} role="button" tabindex="0"><span class="rk">${i + 1}</span>
       <div><div class="mk">${esc(TILE[r.k] || r.k)} <em>· ${esc(r.who)}</em></div>
       <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}</span></div>
-      <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}</div>
+      <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}${r.past ? `<div class="res ${r.out || ''}">${r.out ? `<span>${r.out === 'W' ? '✅' : r.out === 'L' ? '❌' : '↩️'}</span><small>τελικό ${fmt(r.res, 0)}</small>` : '<small>αναμονή αποτελέσματος</small>'}</div>` : ''}</div>
       <div class="ev"><b class="${r.rv >= 0.1 ? '' : 'lo'}">${sg(r.rv)}</b><small>μοντ. ${sg(r.mv)}</small></div>
       <button type="button" class="add" data-i="${i}" aria-pressed="${!!SLIP[skey(r)]}" aria-label="Στα bets μου">${SLIP[skey(r)] ? '✓' : '+'}</button></div>`;
   };
   VB.vis = R;
-  box.innerHTML = R.length ? `<div class="box"><div class="vbh">${R.length} bets</div>${R.map(row).join('')}</div>` : '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>';
+  let head = `${R.length} bets`;
+  if (pastDay) {
+    const F = R.filter(r => r.out), w = F.filter(r => r.out === 'W').length, l = F.filter(r => r.out === 'L').length, pl = F.reduce((t, r) => t + (r.out === 'W' ? r.o - 1 : r.out === 'L' ? -1 : 0), 0);
+    head = `${R.length} bets · ${w} ✅ ${l} ❌${R.length - F.length ? ` · ${R.length - F.length} σε αναμονή` : ''}${F.length ? ` · ${pl >= 0 ? '+' : '−'}${fmt(Math.abs(pl), 2)} μονάδες (ROI ${sg(pl / F.length)})` : ''}`;
+  }
+  box.innerHTML = R.length ? `<div class="box"><div class="vbh">${head}</div>${R.map(row).join('')}</div>` : '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>';
 }
 $('#vbMin').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VB.min = +b.dataset.v; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
 $('#vbCor').onclick = () => { VB.cor = !VB.cor; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
@@ -1424,7 +1445,7 @@ function goMatch(c, mid, k) {
 $('#vbList').addEventListener('click', e => {
   const a = e.target.closest('.add');
   if (a) { e.stopPropagation(); slipToggle(VB.vis[+a.dataset.i]); return; }
-  const r = e.target.closest('.vb'); if (!r) return;
+  const r = e.target.closest('.vb'); if (!r || r.dataset.past) return;
   goMatch(r.dataset.c, r.dataset.mid, r.dataset.k);
 });
 // ── ΤΑ BETS ΜΟΥ (καλάθι) ──
