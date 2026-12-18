@@ -169,13 +169,16 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .vb .ev{text-align:right}.vb .ev b{display:block;font:800 19px "IBM Plex Mono",monospace;color:var(--accent)}.vb .ev b.lo{color:var(--text)}
 .vb .ev small{font-size:11px;color:var(--text-faint)}
 .vb .wr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.vb .wr i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);background:var(--gold-soft);color:var(--gold)}
+.dayh{margin:20px 0 8px;font:800 14px "IBM Plex Mono",monospace;color:var(--accent);letter-spacing:.04em}.dayh small{color:var(--text-faint);font-weight:600;margin-left:6px}
+.bestv{padding:6px 14px;font-size:12.5px;color:var(--text-dim)}.bestv b{font-family:"IBM Plex Mono",monospace;color:var(--accent)}.bestv b.neg{color:var(--text-dim)}
 .vbh{padding:8px 14px;font-size:11px;letter-spacing:.05em;color:var(--text-faint);border-bottom:1px solid var(--border);text-transform:uppercase}
 </style>
 <main id="main">
   <section id="upcoming"><h2>Εκτιμήσεις επόμενων αγώνων</h2>
-    <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div><div class="seg" id="mdSeg" hidden></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
+    <div class="bar"><span class="wlbl">ΜΕΣΟΣ ΟΡΟΣ ΑΠΟ</span><div class="seg" id="wSeg"></div><div class="seg" id="vSeg"></div><div class="seg" id="mdSeg" hidden></div></div><div class="bar"><span class="wlbl">ΜΕΡΑ</span><div class="seg" id="upDay" role="group" aria-label="Μέρα"></div><span class="wlbl">ΣΕΙΡΑ</span><div class="seg" id="upSort" role="group" aria-label="Σειρά"></div></div><p class="note vnote" id="vNote"></p><div id="upList"></div></section>
   <section id="value"><h2>Value bets · όλα τα πρωταθλήματα</h2>
     <p class="lead">Όλες οι γραμμές της εταιρείας που έχουν περαστεί, με την καλύτερη από τις 3 γραμμές κάθε αγοράς, από το μεγαλύτερο ρεαλιστικό value στο μικρότερο. Πάτα ένα bet για να ανοίξει ο αγώνας.</p>
+    <div class="bar"><span class="wlbl">ΜΕΡΑ</span><div class="seg" id="vbDay" role="group" aria-label="Μέρα"></div></div>
     <div class="bar"><span class="wlbl">ΑΠΟ</span><div class="seg" id="vbMin"></div><div class="seg" id="vbCor"></div><select id="vbLg" aria-label="Πρωτάθλημα"></select></div>
     <div id="vbList"><p class="empty">Φόρτωση…</p></div>
     <p class="note">Ρεαλ. value = 50% μοντέλο ΕΞΥΠΝΟ + 50% πιθανότητα εταιρείας χωρίς το γκανιότα. Μοντ. = μόνο το μοντέλο. Μετράει η ρύθμιση ALL MATCHES / HOME-AWAY και L5–ΟΛΟΙ της καρτέλας Εκτιμήσεις. Τα κόρνερ είναι κρυμμένα μέχρι να γίνει backtest.</p></section>
@@ -1301,14 +1304,48 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${refLine(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${refLine(m)}${bestLineHTML(m)}${tiles}${panel}</div>`;
 }
+// ΑΝΑ ΜΕΡΑ: κουμπιά ημερών και ομαδοποίηση (κοινά για Εκτιμήσεις και Value bets)
+const dayKey = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dayLong = ms => new Date(ms).toLocaleDateString('el-GR', {weekday: 'long', day: 'numeric', month: 'numeric'});
+const dayDates = ms => [...new Map(ms.slice().sort((a, b) => a - b).map(t => [dayKey(t), t])).entries()];
+const dayBtns = (days, cur) => [['', 'ΟΛΕΣ'], ...days.map(([k, t]) => [k, new Date(t).toLocaleDateString('el-GR', {weekday: 'short', day: 'numeric', month: 'numeric'}).toUpperCase().normalize('NFD').replace(/\u0301/g, '')])].map(([k, l]) => `<button type="button" data-day="${k}" aria-pressed="${cur === k}">${l}</button>`).join('');
+const byDay = (rows, t) => dayDates(rows.map(t)).map(([k, ms]) => [ms, rows.filter(r => dayKey(t(r)) === k)]);
+let UPDAY = '', UPSORT = 'ev', BESTV = {};
+try { UPSORT = localStorage.getItem('upsort') === 'time' ? 'time' : 'ev'; } catch {}
+function matchBest(m) {
+  let best = null, E = null;
+  for (const [k] of EST) {
+    if (k === 'corners' && !VB.cor) continue;   // όπως στα Value bets: τα corners μετράνε μόνο αν είναι ανοιχτά εκεί
+    for (const sd of ['h', 't', 'a']) {
+      const L = LINES[lkey(m.id, k, sd)]; if (!L || L.line == null) continue;
+      E ||= estimate(m); const b = E[k] && bestLine(k, sd, E[k], L);
+      if (b && (!best || b.rv > best.rv)) best = {...b, k, sd};
+    }
+  }
+  return best;
+}
+function bestLineHTML(m) {
+  const b = BESTV[m.id]; if (!b) return '';
+  const r = Math.round(b.rv * 100);
+  return `<div class="bestv">Καλύτερο value: ${esc(EST.find(x => x[0] === b.k)[1])} · ${esc(b.sd === 't' ? 'Σύνολο' : team(b.sd === 'h' ? m.h : m.a).name)} · ${b.s === 'O' ? 'Over' : 'Under'} ${fmt(b.line, 1)} @${fmt(b.o, 2)} <b class="${r > 0 ? '' : 'neg'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%</b></div>`;
+}
+$('#upDay').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { UPDAY = b.dataset.day; renderUpcoming(); } };
+$('#upSort').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { UPSORT = b.dataset.o; try { localStorage.setItem('upsort', UPSORT); } catch {} renderUpcoming(); } };
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
   $('#vSeg').innerHTML = [['all', 'ALL MATCHES'], ['split', 'HOME / AWAY']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VEN === v}">${t}</button>`).join('');
   $('#mdSeg').innerHTML = [['smart', 'ΕΞΥΠΝΟ'], ['simple', 'ΑΠΛΟ 50/50']].map(([v, t]) => `<button type="button" data-md="${v}" aria-pressed="${MODEL === v}">${t}</button>`).join('');
   $('#vNote').textContent = VEN === 'split' ? 'Ο γηπεδούχος μετράει μόνο τα ματς του εντός έδρας και ο φιλοξενούμενος μόνο τα εκτός, σε εκτιμήσεις και μπάρες.' : '';
-  $('#upList').innerHTML = up.slice(0, 30).map(cardHTML).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
+  const first = up.length ? Math.min(...up.map(m => m.date)) : 0, days = dayDates(up.filter(m => m.date < first + 7 * 864e5).map(m => m.date));
+  if (!days.some(d => d[0] === UPDAY)) UPDAY = '';
+  $('#upDay').innerHTML = dayBtns(days, UPDAY);
+  $('#upSort').innerHTML = [['ev', 'VALUE'], ['time', 'ΩΡΑ']].map(([v, l]) => `<button type="button" data-o="${v}" aria-pressed="${UPSORT === v}">${l}</button>`).join('');
+  const list = UPDAY ? up.filter(m => dayKey(m.date) === UPDAY) : up.slice(0, 30);
+  BESTV = Object.fromEntries(list.map(m => [m.id, matchBest(m)]));
+  const ev = m => BESTV[m.id]?.rv ?? -9;
+  $('#upList').innerHTML = byDay(list, m => m.date).map(([t, ms]) => `<h3 class="dayh">${esc(dayLong(t))}<small>${ms.length} ${ms.length === 1 ? 'αγώνας' : 'αγώνες'}</small></h3>` + ms.slice().sort((a, b) => (UPSORT === 'ev' ? ev(b) - ev(a) : 0) || a.date - b.date).map(cardHTML).join('')).join('') || '<p class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες αυτή τη στιγμή.</p>';
 }
 function toggleCard(card, k) {
   const id = card.dataset.mid, m = D.matches.find(x => x.id == id);
@@ -1412,6 +1449,21 @@ function withCtx(X, fn) {
   comp = X.c; ALLM = X.ALLM; POOL = X.POOL; D = X.D; T = X.T; vbClear();
   try { return fn(); } finally { comp = sv.comp; ALLM = sv.ALLM; POOL = sv.POOL; D = sv.D; T = sv.T; vbClear(); }
 }
+// Η καλύτερη επιλογή (γραμμή + Over/Under) με βάση το ρεαλιστικό value
+function bestLine(k, sd, e, L0) {
+  const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; let best = null;
+  if (est == null) return null;
+  for (const [line, over, under] of [...(L0.alts || []), [L0.line, L0.over, L0.under]]) {
+    if (line == null) continue;
+    const L = {line, over, under}, P = lineP(e, k, sd, est, line); if (!P) continue;
+    const R = realEV(P, L), B = bookP(L);
+    for (const [s, o, pm, pb, rv] of [['O', over, P.over, B.over, R.o], ['U', under, P.under, B.under, R.u]]) {
+      if (o == null || rv == null) continue;
+      if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
+    }
+  }
+  return best;
+}
 async function vbScan() {
   const id = ++VB.busy, box = $('#vbList');
   await LINESP;
@@ -1434,17 +1486,7 @@ async function vbScan() {
       if (!m || m.done || m.date < now - 3 * 3600e3) continue;
       const e = (E[mid] ||= estimate(m))[k]; if (!e) continue;
       const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; if (est == null) continue;
-      const L0 = LINES[key], al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
-      let best = null;
-      for (const [line, over, under] of al) {
-        if (line == null) continue;
-        const L = {line, over, under}, P = lineP(e, k, sd, est, line); if (!P) continue;
-        const R = realEV(P, L), B = bookP(L);
-        for (const [s, o, pm, pb, rv] of [['O', over, P.over, B.over, R.o], ['U', under, P.under, B.under, R.u]]) {
-          if (o == null || rv == null) continue;
-          if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
-        }
-      }
+      const best = bestLine(k, sd, e, LINES[key]);
       if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref});
     }
   });
@@ -1456,7 +1498,10 @@ function vbRender() {
   $('#vbCor').innerHTML = `<button type="button" data-v="cor" aria-pressed="${VB.cor}">ΜΕ CORNERS</button>`;
   const lgs = [...new Set(VB.rows.map(r => r.c))];
   $('#vbLg').innerHTML = '<option value="">Όλα τα πρωταθλήματα</option>' + lgs.map(c => `<option value="${c}"${VB.lg === c ? ' selected' : ''}>${esc(COMPS[c])}</option>`).join('');
-  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg));
+  const days = dayDates(VB.rows.map(r => r.m.date));
+  if (!days.some(d => d[0] === VB.day)) VB.day = '';
+  $('#vbDay').innerHTML = dayBtns(days, VB.day);
+  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg) && (!VB.day || dayKey(r.m.date) === VB.day));
   const sg = v => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`;
   const row = (r, i) => {
     const w = [];
@@ -1470,10 +1515,11 @@ function vbRender() {
       <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}</div>
       <div class="ev"><b class="${r.rv >= 0.1 ? '' : 'lo'}">${sg(r.rv)}</b><small>μοντ. ${sg(r.mv)}</small></div></div>`;
   };
-  box.innerHTML = R.length ? `<div class="box"><div class="vbh">${R.length} bets</div>${R.map(row).join('')}</div>` : '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>';
+  box.innerHTML = R.length ? byDay(R, r => r.m.date).map(([t, rs]) => `<h3 class="dayh">${esc(dayLong(t))}</h3><div class="box"><div class="vbh">${rs.length} bets · από το καλύτερο value</div>${rs.map(row).join('')}</div>`).join('') : '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>';
 }
 $('#vbMin').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VB.min = +b.dataset.v; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
-$('#vbCor').onclick = () => { VB.cor = !VB.cor; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
+$('#vbCor').onclick = () => { VB.cor = !VB.cor; if (D) renderUpcoming(); try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
+$('#vbDay').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { VB.day = b.dataset.day; vbRender(); } };
 $('#vbLg').onchange = e => { VB.lg = e.target.value; vbRender(); };
 let PEND = null;
 $('#vbList').addEventListener('click', e => {
@@ -1485,7 +1531,7 @@ $('#vbList').addEventListener('click', e => {
 function vbOpen() {
   if (!PEND || !D) return;
   const m = up.find(x => x.id === PEND.mid); if (!m) { PEND = null; return; }
-  OPEN[m.id] = PEND.k; PEND = null; renderUpcoming();
+  OPEN[m.id] = PEND.k; PEND = null; UPDAY = ''; renderUpcoming();
   setTimeout(() => document.querySelector(`#upList .card[data-mid="${m.id}"]`)?.scrollIntoView({block: 'start'}), 50);
 }
 
