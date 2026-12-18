@@ -169,6 +169,7 @@ td.num{font-family:"IBM Plex Mono",monospace}
   <section id="value"><h2>Value bets · όλα τα πρωταθλήματα</h2>
     <p class="lead">Όλες οι γραμμές της εταιρείας που έχουν περαστεί, με την καλύτερη από τις 3 γραμμές κάθε αγοράς, από το μεγαλύτερο ρεαλιστικό value στο μικρότερο. Πάτα ένα bet για να ανοίξει ο αγώνας.</p>
     <div class="bar"><span class="wlbl">ΑΠΟ</span><div class="seg" id="vbMin"></div><div class="seg" id="vbCor"></div><select id="vbLg" aria-label="Πρωτάθλημα"></select></div>
+    <div class="bar"><span class="wlbl">ΜΕΡΑ</span><div class="seg" id="vbDay"></div></div>
     <div id="vbList"><p class="empty">Φόρτωση…</p></div>
     <p class="note">Ρεαλ. value = 50% μοντέλο ΕΞΥΠΝΟ + 50% πιθανότητα εταιρείας χωρίς το γκανιότα. Μοντ. = μόνο το μοντέλο. Μετράει η ρύθμιση ALL MATCHES / HOME-AWAY και L5–ΟΛΟΙ της καρτέλας Εκτιμήσεις. Τα κόρνερ είναι κρυμμένα μέχρι να γίνει backtest.</p></section>
   <section id="teams"><h2>Στατιστικά ομάδων</h2><p class="lead">Πάτα στην επικεφαλίδα μιας στήλης για ταξινόμηση.</p>
@@ -1324,7 +1325,9 @@ $('#upList').addEventListener('click', e => {
 
 // VALUE BETS: όλες οι γραμμές από όλα τα πρωταθλήματα, ταξινομημένες με το ρεαλιστικό value.
 // Για κάθε πρωτάθλημα φορτώνει τα δεδομένα του (3 σεζόν) και υπολογίζει με τον ίδιο κώδικα των εκτιμήσεων.
-const VB = {min: 0.05, cor: false, lg: '', ctx: {}, busy: 0};
+const VB = {min: 0.05, cor: false, lg: '', day: '', ctx: {}, busy: 0};
+const dayK = ms => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const dayL = ms => new Date(ms).toLocaleDateString('el-GR', {weekday: 'short', day: 'numeric', month: 'numeric'}).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 try { const v = JSON.parse(localStorage.getItem('vb') || '{}'); if (v.min != null) VB.min = v.min; VB.cor = !!v.cor; } catch {}
 function vbCtx(c) {
   if (VB.ctx[c]) return VB.ctx[c];
@@ -1387,7 +1390,10 @@ function vbRender() {
   $('#vbCor').innerHTML = `<button type="button" data-v="cor" aria-pressed="${VB.cor}">ΜΕ CORNERS</button>`;
   const lgs = [...new Set(VB.rows.map(r => r.c))];
   $('#vbLg').innerHTML = '<option value="">Όλα τα πρωταθλήματα</option>' + lgs.map(c => `<option value="${c}"${VB.lg === c ? ' selected' : ''}>${esc(COMPS[c])}</option>`).join('');
-  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg));
+  const days = [...new Map(VB.rows.map(r => [dayK(r.m.date), r.m.date])).entries()].sort((a, b) => a[1] - b[1]);
+  if (VB.day && !days.some(d => d[0] === VB.day)) VB.day = '';
+  $('#vbDay').innerHTML = `<button type="button" data-d="" aria-pressed="${!VB.day}">ΟΛΕΣ</button>` + days.map(([k, ms]) => `<button type="button" data-d="${k}" aria-pressed="${VB.day === k}">${esc(dayL(ms))}</button>`).join('');
+  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg) && (!VB.day || dayK(r.m.date) === VB.day));
   const sg = v => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`;
   const row = (r, i) => {
     const w = [];
@@ -1408,6 +1414,7 @@ function vbRender() {
 $('#vbMin').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VB.min = +b.dataset.v; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
 $('#vbCor').onclick = () => { VB.cor = !VB.cor; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
 $('#vbLg').onchange = e => { VB.lg = e.target.value; vbRender(); };
+$('#vbDay').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; VB.day = b.dataset.d; vbRender(); };
 let PEND = null;
 function goMatch(c, mid, k) {
   PEND = {mid: +mid, k};
