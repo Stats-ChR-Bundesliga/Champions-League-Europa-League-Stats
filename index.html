@@ -73,6 +73,7 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 .vb .add{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-3);color:var(--text-dim);font:700 18px/1 "IBM Plex Mono",monospace;cursor:pointer;display:grid;place-items:center}
 .vb .add[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04060c}
 .vb.in{background:var(--accent-soft)}
+@media(max-width:760px){.wrap>header{padding-top:46px}}
 #slipBtn{position:fixed;top:12px;right:12px;z-index:60;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:var(--radius-pill);border:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 12px "IBM Plex Mono",monospace;letter-spacing:.04em;cursor:pointer;box-shadow:0 6px 20px #0008}
 #slipBtn b{background:var(--accent);color:#04060c;border-radius:var(--radius-pill);padding:1px 7px;font-size:12px}
 #slipBtn[data-n="0"]{border-color:var(--border);color:var(--text-dim)}#slipBtn[data-n="0"] b{background:var(--surface-3);color:var(--text-dim)}
@@ -1000,11 +1001,11 @@ function importRows(arr) {
 try {
   const qs = new URLSearchParams(location.search), raw = qs.get('L'), z = qs.get('Z');
   const b64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  if (raw) { IMPORTED = importRows(JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')))); history.replaceState(null, '', location.pathname + location.hash); }
+  if (raw) try { IMPORTED = importRows(JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')))); history.replaceState(null, '', location.pathname + location.hash); } catch { history.replaceState(null, '', location.pathname + location.hash); }
   // ?Z= : ίδιο JSON αλλά συμπιεσμένο (deflate-raw) για πολλούς αγώνες μαζί. Μετά την εισαγωγή ξαναφορτώνει τη σελίδα.
-  if (z) new Response(new Blob([b64(z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+  if (z) Promise.resolve().then(() => new Response(new Blob([b64(z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())
     .then(t => { sessionStorage.setItem('imported', importRows(JSON.parse(t))); location.replace(location.pathname + location.hash); })
-    .catch(() => alert('Ο σύνδεσμος γραμμών δεν διαβάστηκε'));
+    .catch(() => { history.replaceState(null, '', location.pathname + location.hash); alert('Ο σύνδεσμος γραμμών δεν διαβάστηκε (μάλλον κόπηκε). Οι γραμμές φορτώνουν κανονικά από το lines.json.'); });
 } catch {}
 if (IMPORTED) setTimeout(() => { const d = document.createElement('div'); d.textContent = `✓ Μπήκαν ${IMPORTED} γραμμές από τον σύνδεσμο`; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f8f5f;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px system-ui;z-index:9999;box-shadow:0 4px 16px #0006'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }, 800);
 function saveLine(key, o) {
