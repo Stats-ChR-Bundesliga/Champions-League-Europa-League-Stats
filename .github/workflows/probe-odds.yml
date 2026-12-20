@@ -1,33 +1,39 @@
-name: Δοκιμή odds (Sportmonks)
+name: Γραμμές εταιρειών (Sportmonks odds)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 */4 * * *'
   push:
     paths:
       - '.github/workflows/probe-odds.yml'
-      - 'scripts/probe-odds.mjs'
+      - 'scripts/fetch-odds.mjs'
 
 permissions:
   contents: write
 
+concurrency:
+  group: odds
+  cancel-in-progress: false
+
 jobs:
-  probe:
+  odds:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Τι odds δίνει το πακέτο
+      - name: Λήψη γραμμών
         env:
           SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
-        run: node scripts/probe-odds.mjs
-      - name: Αποθήκευση αποτελέσματος
+        run: node scripts/fetch-odds.mjs
+      - name: Αποθήκευση στο repo
         run: |
           git config user.name "ucl-stats-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/odds-probe.txt data/odds-probe.json
-          git diff --cached --quiet || git commit -m "Δοκιμή odds $(date -u +%F)"
+          git add data/lines.json
+          git diff --cached --quiet || git commit -m "Γραμμές εταιρειών $(date -u +'%F %H:%M')"
           git pull --rebase
           git push
