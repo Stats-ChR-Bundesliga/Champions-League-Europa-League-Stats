@@ -111,6 +111,21 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 #gmodal .gm{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 20px 60px #000c}
 #gmodal .gm .gcard{margin:0;border:0}
 @media(min-width:700px){#gmodal{align-items:center}}
+
+/* σουλούπωμα κάρτας */
+.tile .tbest{display:block;margin-top:6px;padding-top:5px;border-top:1px solid var(--border);font:600 11.5px "IBM Plex Mono",monospace;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tbest b{font-weight:800}.tile .tbest .b365{color:#e8c25a}
+.tile .tbest.pos{color:var(--text)}.tile .tbest.pos b{color:var(--accent)}.tile .tbest.neg b{color:var(--rose)}
+.tile .tv small.ln.mid,.tile .tv small.vv.mid{color:var(--text-faint);font-weight:600}
+.x12 .mid em{color:var(--text-faint)}
+.topv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 16px 10px}
+.topv.none{font-size:12px;color:var(--text-faint)}
+.topv .tvl{font:700 10.5px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--accent)}
+.topv .tch{border:1px solid var(--accent);border-radius:var(--radius-pill);padding:5px 10px;background:var(--accent-soft);color:var(--text);font:600 11.5px "IBM Plex Mono",monospace;cursor:pointer}
+.topv .tch em{font-style:normal;color:var(--accent);font-weight:800}.topv .tch .b365{color:#e8c25a}
+details.more{grid-column:1/-1}details.more>summary{cursor:pointer;list-style:none;text-align:center;padding:9px;border:1px dashed var(--border);border-radius:12px;font:700 11.5px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text-dim)}
+details.more>summary::after{content:' ▾'}details.more[open]>summary::after{content:' ▴'}
+details.more .tiles.in{padding:8px 0 0}
 </style>
 </head>
 <body>
@@ -1125,6 +1140,16 @@ function lineP(e, k, side, est, line) {
   return vf && vf > 1.02 ? negbin(est, line, vf) : poisson(est, line);
 }
 // Για τα κουτάκια: γραμμή εταιρείας και το καλύτερο value (Over ή Under) σε κείμενο
+const VCLS = r => r >= 5 ? ' pos' : r <= -10 ? ' neg' : ' mid';   // πράσινο μόνο από +5%, κόκκινο μόνο κάτω από −10%
+// καλύτερη πλευρά (Over/Under) μιας γραμμής εταιρείας: {s, r, line, odd, auto}
+function lineBest(m, k, side, E) {
+  const e = E[k]; if (!e) return null;
+  const est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
+  if (!L || L.line == null || est == null) return null;
+  const RV = realEV(lineP(e, k, side, est, L.line), L);
+  const c = [['O', RV.o], ['U', RV.u]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+  return c ? {k, side, s: c[0], r: Math.round(c[1] * 100), line: L.line, odd: c[0] === 'O' ? L.over : L.under, auto: L.src === 'auto'} : null;
+}
 function lineMini(m, k, side, E) {
   const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
   if (!L || L.line == null) return '';
@@ -1137,7 +1162,7 @@ function lineMini(m, k, side, E) {
   const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
   const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${lkey(m.id, k, side)}">${d < 0 ? '−' : '+'}</span>`;
   const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, bk = L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
-  const cls = r >= 1 ? ' pos' : r <= -1 ? ' neg' : '';
+  const cls = c ? VCLS(r) : '';
   const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(bk)}">@${fmt(odd, 2)}</small>` : '';
   return `<small class="ln${cls}">${lnTxt}</small><small class="vv${cls}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
 }
@@ -1303,11 +1328,32 @@ function modelInfo(m, k, E) {
   return `<details class="mi"><summary>Πώς βγήκε · μοντέλο <b>έξυπνο</b></summary><div class="scroll"><table class="dt"><thead><tr><th class="t"></th><th>Βάση κάνει</th><th>Βάση δέχεται αντ.</th><th>Επίθεση</th><th>Άμυνα αντ.</th><th>Έδρα</th>${k === 'shots' ? '<th>Από DA</th><th>Μέσα περιοχή</th>' : ''}<th>Εκτίμηση</th></tr></thead><tbody>${row(team(m.h), e.sm.h)}${row(team(m.a), e.sm.a)}</tbody></table></div>
     <p class="note">Μέσος όρος διοργάνωσης <b>${fmt(LG.L, 2)}</b> ανά ομάδα (${LG.n} ματς), έδρα ×${fmt(LG.home, 2)} / ×${fmt(LG.away, 2)} από τα δεδομένα. Βάση = (ματς × μ.ο. ομάδας + ${K_SHRINK} × μ.ο. διοργάνωσης) / (ματς + ${K_SHRINK}). Εκτίμηση = μ.ο. × επίθεση × άμυνα αντιπάλου × έδρα${k === 'shots' ? ' × στυλ· βάση σουτ = 70% σουτ + 30% επικίνδυνες επιθέσεις × ' + (e.sm.h.rDA ? fmt(e.sm.h.rDA, 3) : '–') + ' · όρια 5–24' : ''}.${REF_STATS.has(k) ? ' Σύνολο = 2/3 μοντέλο ομάδων + 1/3 διαιτητής.' : ''}${E[k]?.parts?.rhythm ? ` Ρυθμός διαιτητή (fouls ×${fmt(E[k].parts.rhythm.idx, 2)} του μ.ο., ${E[k].parts.rhythm.n} ματς): εκτίμηση ×${fmt(E[k].parts.rhythm.F, 3)}.` : ''}</p></details>`;
 }
+const sideLab = (m, sd) => sd === 't' ? 'ΣΥΝ' : team(sd === 'h' ? m.h : m.a).short;
+const betTxt = (m, b) => `${esc(sideLab(m, b.side))} ${b.s}${fmt(b.line, 1)}${b.odd ? ` <span class="${b.auto ? 'b365' : ''}">@${fmt(b.odd, 2)}</span>` : ''}`;
 function tileHTML(m, E, k, open) {
-  const [, , d] = EST.find(x => x[0] === k), e = E[k];
-  const val = (v, sd, cls = '') => `<span class="col"><b class="${cls}">${fmt(v, d)}</b>${lineMini(m, k, sd, E)}</span>`;
+  const [, , d] = EST.find(x => x[0] === k), e = E[k], full = open === k;
+  // κλειστό κουτί: μόνο οι 3 εκτιμήσεις + το καλύτερο bet του market · ανοιχτό: όλες οι γραμμές με − / +
+  const val = (v, sd, cls = '') => `<span class="col"><b class="${cls}">${fmt(v, d)}</b>${full ? lineMini(m, k, sd, E) : ''}</span>`;
   const body = k === 'possession' ? `${val(e.h, 'h')}<i>–</i>${val(e.a, 'a')}` : `${val(e.h, 'h')}${val(e.t, 't', 'tt')}${val(e.a, 'a')}`;
-  return `<button type="button" class="tile${open === k ? ' on' : ''}${REF_STATS.has(k) ? ' ref' : ''}" data-t="${k}" aria-expanded="${open === k}"><span class="tk">${TILE[k]}</span><span class="tv">${body}</span></button>`;
+  let best = '';
+  if (!full && k !== 'possession') {
+    const B = ['h', 't', 'a'].map(sd => lineBest(m, k, sd, E)).filter(Boolean).sort((a, b) => b.r - a.r)[0];
+    if (B) best = `<span class="tbest${VCLS(B.r)}">${betTxt(m, B)} <b>${B.r > 0 ? '+' : B.r < 0 ? '−' : ''}${Math.abs(B.r)}%</b></span>`;
+  }
+  return `<button type="button" class="tile${full ? ' on' : ''}${REF_STATS.has(k) ? ' ref' : ''}" data-t="${k}" aria-expanded="${full}"><span class="tk">${TILE[k]}</span><span class="tv">${body}</span>${best}</button>`;
+}
+// «Τα καλύτερα του αγώνα»: τα 3 μεγαλύτερα value (+5% και πάνω) από όλα τα markets και το 1Χ2
+const MORE_STATS = new Set(['possession', 'goalKicks', 'freeKicks', 'passesOk']);
+function topBets(m, E) {
+  const L = [];
+  for (const [k] of EST) if (k !== 'possession') for (const sd of ['h', 't', 'a']) { const b = lineBest(m, k, sd, E); if (b && b.r >= 5) L.push(b); }
+  const X = LINES[lkey(m.id, '1x2', 't')], x12v = x12vals(m, E);
+  if (X && x12v) for (const [k, lab] of [['h', '1'], ['d', 'X'], ['a', '2']]) if (x12v[k] != null && x12v[k] >= 5) L.push({x: lab, odd: X[k], r: x12v[k]});
+  L.sort((a, b) => b.r - a.r);
+  if (!L.length) return '<div class="topv none">Κανένα value +5% σε αυτόν τον αγώνα</div>';
+  return `<div class="topv"><span class="tvl">ΤΑ ΚΑΛΥΤΕΡΑ</span>${L.slice(0, 3).map(b => b.x
+    ? `<span class="tch">1Χ2 <b>${b.x}</b> <span class="b365">@${fmt(b.odd, 2)}</span> <em>+${b.r}%</em></span>`
+    : `<button type="button" class="tch" data-tt="${b.k}">${esc(TILE[b.k])} ${betTxt(m, b)} <em>+${b.r}%</em></button>`).join('')}</div>`;
 }
 // Γραμμή διαιτητή κάτω από κάθε αγώνα: όνομα, αγώνες στην Ευρώπη και στο πρωτάθλημά του, και με ποιον ταυτίστηκε στο API-Football
 let AFX = null;
@@ -1323,6 +1369,15 @@ function afDom(id) {
     cards: (best.reduce((s, x) => s + x.yellow + x.red, 0)) / n, fouls: fN ? best.reduce((s, x) => s + x.fouls, 0) / fN : null};
 }
 // 1Χ2 της bet365 κάτω από τις ομάδες, με value από το μοντέλο γκολ (Poisson) μισό-μισό με την εταιρεία
+function x12vals(m, E) {
+  const X = LINES[lkey(m.id, '1x2', 't')], g = E.goals; if (!X || !X.h || !g || g.h == null || g.a == null) return null;
+  const pf = (l, n) => { let f = 1; for (let i = 1; i <= n; i++) f *= i; return Math.pow(l, n) * Math.exp(-l) / f; };
+  let h = 0, d = 0, a = 0;
+  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const p = pf(g.h, i) * pf(g.a, j); if (i > j) h += p; else if (i === j) d += p; else a += p; }
+  const S = h + d + a, inv = 1 / X.h + 1 / X.d + 1 / X.a, R = {};
+  for (const [k, p] of [['h', h / S], ['d', d / S], ['a', a / S]]) R[k] = Math.round((((1 - MKT_W) * p + MKT_W * (1 / X[k] / inv)) * X[k] - 1) * 100);
+  return R;
+}
 function x12(m, E) {
   const X = LINES[lkey(m.id, '1x2', 't')]; if (!X || !X.h) return '';
   const g = E.goals, pf = (l, n) => { let p = Math.exp(-l), f = 1; for (let i = 1; i <= n; i++) f *= i; return Math.pow(l, n) * Math.exp(-l) / f; };
@@ -1336,7 +1391,7 @@ function x12(m, E) {
   const cell = (k, lab) => {
     const o = X[k]; if (!o) return '<span>–</span>';
     const ev = P ? ((1 - MKT_W) * P[k] + MKT_W * B[k]) * o - 1 : null, r = ev == null ? null : Math.round(ev * 100);
-    return `<span class="${r >= 1 ? 'pos' : r <= -1 ? 'neg' : ''}">${lab} <b>${fmt(o, 2)}</b>${r == null ? '' : `<em>${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%</em>`}</span>`;
+    return `<span class="${r == null ? '' : VCLS(r).trim()}">${lab} <b>${fmt(o, 2)}</b>${r == null ? '' : `<em>${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%</em>`}</span>`;
   };
   return `<div class="x12" title="${esc(BKN[X.bk] || 'bet365')}">${cell('h', '1')}${cell('d', 'X')}${cell('a', '2')}</div>`;
 }
@@ -1354,7 +1409,7 @@ function refLine(m) {
 }
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
-  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα για ανάλυση · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.map(([k]) => tileHTML(m, E, k, open)).join('')}</div>`;
+  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
   let panel = '';
   if (open) {
     const b = REF_STATS.has(open) ? 'disc' : 'main', sel = SEL[m.id + ':' + b];
@@ -1363,7 +1418,7 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${refLine(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
@@ -1388,6 +1443,8 @@ $('#upList').addEventListener('click', e => {
     const card = sp.closest('.card'), id = card.dataset.mid, m = D.matches.find(x => x.id == id);
     card.outerHTML = cardHTML(m); return;
   }
+  const tc = e.target.closest('.tch[data-tt]'); if (tc) { const cd = tc.closest('.card'); toggleCard(cd, tc.dataset.tt); return; }
+  if (e.target.closest('details.more > summary')) return;
   const t = e.target.closest('.tile'); if (t) { toggleCard(t.closest('.card'), t.dataset.t); return; }
   if (e.target.closest('.ctog') || e.target.closest('.chd .mrow')) toggleCard(e.target.closest('.card'));
 });
