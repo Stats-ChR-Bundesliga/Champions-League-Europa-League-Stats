@@ -96,6 +96,16 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 .x12 .pos{border-color:var(--accent)}.x12 .pos em{color:var(--accent)}.x12 .neg em{color:var(--rose)}.x12 em{font-style:normal;font-size:10.5px;margin-left:3px}
 .tile .od{display:block;font:600 11px "IBM Plex Mono",monospace;color:var(--text-dim);margin-top:1px;white-space:nowrap}.tile .od.b365{color:#e8c25a}
 .tlab .b365k{color:#e8c25a}
+
+/* μπάρες: ετικέτες LINE / ΕΚΤ σε στήλη δεξιά, έξω από τις μπάρες */
+.chart .bars{height:125px;padding-right:58px}
+.chart .bars .b{max-width:30px}
+.chart .bars .line{right:54px}
+.chart .bars .line span,.chart .bars .line.bk span{left:auto;right:-56px;width:52px;text-align:center;line-height:1.05;padding:2px 0;font-size:10.5px}
+.chart .bars .line span small{display:block;font-size:8.5px;opacity:.85;letter-spacing:.04em}
+.chart .bars .line:not(.bk) span{bottom:auto;top:1px}
+.chart .bars .line.bk span{bottom:1px;top:auto}
+.chart .bars em{z-index:3;background:var(--surface);border-radius:4px;padding:0 2px 1px;line-height:1.1;bottom:calc(100% + 1px)}
 </style>
 </head>
 <body>
@@ -970,7 +980,7 @@ function bars(id, k, line, d, against, lbl, venue, bk, total) {
   const who = `<span class="tm">${avatar(t)}<span>${esc(t.name)} <span class="what ${against ? 'ag' : ''}">${esc(lbl)}</span>${venue ? ` <span class="vtag">${venue === 'home' ? 'HOME' : 'AWAY'}</span>` : ''}</span></span>`;
   if (!S.length) return `<div class="chart"><div class="ch">${who}</div><p class="empty">Χωρίς αγώνες ακόμα</p></div>`;
   const max = Math.max(line || 0, bk || 0, ...S.map(x => x.v)) * 1.18 || 1, hits = ref == null ? 0 : S.filter(x => x.v > ref).length;
-  const ln = (v, cls, lab) => v == null ? '' : `<div class="line ${cls}" style="bottom:${v / max * 100}%"><span>${lab}${fmt(v, d)}</span></div>`;
+  const ln = (v, cls, lab) => v == null ? '' : `<div class="line ${cls}" style="bottom:${v / max * 100}%"><span><small>${(lab || 'ΕΚΤ ').trim()}</small>${fmt(v, d)}</span></div>`;
   return `<div class="chart"><div class="ch">${who}<span class="hit">${bk != null ? 'LINE' : 'OVER'} ${ref == null ? '–' : fmt(ref, d)} · <b>${hits}/${S.length}</b></span></div>
   <div class="bars">${ln(line, '', bk != null ? 'ΕΚΤ ' : '')}${ln(bk, 'bk', 'LINE ')}${S.map(x =>
     `<div class="b ${ref != null && x.v > ref ? 'up' : 'dn'}${x.old ? ' old' : ''}" data-m="${x.id}" role="button" tabindex="0" title="${esc(x.sl)} · ${esc(dt(x.date))} · ${x.ha === 'H' ? 'εντός' : 'εκτός'} vs ${esc(team(x.opp).name)}"><i style="height:${x.v / max * 100}%"><em>${fmt(x.v, Number.isInteger(x.v) ? 0 : 1)}</em></i><span class="op">${avatar(team(x.opp))}<span class="nm">${esc(team(x.opp).short)}</span><span class="ha ${x.ha === 'H' ? 'hh' : 'aw'}">${x.ha}</span></span></div>`).join('')}</div></div>`;
