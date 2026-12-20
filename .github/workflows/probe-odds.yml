@@ -11,9 +11,11 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: odds
+  group: pages
   cancel-in-progress: false
 
 jobs:
@@ -37,3 +39,20 @@ jobs:
           git diff --cached --quiet || git commit -m "Γραμμές εταιρειών $(date -u +'%F %H:%M')"
           git pull --rebase
           git push
+
+  deploy:
+    needs: odds
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: pages
+        uses: actions/deploy-pages@v4
