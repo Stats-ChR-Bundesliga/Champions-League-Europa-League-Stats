@@ -889,6 +889,16 @@ function negbin(mu, line, vf = SH.VAR) {
   for (let i = 0; i <= fl; i++) { if (i > 0) pm *= (i - 1 + r) / i * (1 - p); if (isInt && i === fl) push = pm; else cdf += pm; }
   return {over: Math.max(0, 1 - cdf - push), under: cdf, push};
 }
+const REF_RHYTHM = {laliga: {shots: -0.5, sot: -0.5}}, RHY_K = 8, RHYC = {};
+function rhythmF(m, beta) {
+  const key = m.id + ':' + beta + ':' + POOL.length;
+  if (key in RHYC) return RHYC[key];
+  const prev = POOL.filter(x => x.id !== m.id && x.date < m.date - 3 * 3600e3 && x.comp === m.comp), fl = x => tot(x, 'fouls');
+  const all = prev.map(fl).filter(v => v != null), mine = prev.filter(x => x.ref?.id === m.ref.id).map(fl).filter(v => v != null);
+  if (all.length < 50) return (RHYC[key] = null);
+  const lf = all.reduce((a, b) => a + b, 0) / all.length, idx = (mine.reduce((a, b) => a + b / lf, 0) + RHY_K) / (mine.length + RHY_K);
+  return (RHYC[key] = {F: 1 + beta * (idx - 1), idx, n: mine.length});
+}
 function estimate(m) {
   const H = side(m.h, VEN === 'split' ? 'home' : ''), A = side(m.a, VEN === 'split' ? 'away' : ''), out = {};
   for (const [k] of EST) {
@@ -913,6 +923,11 @@ function estimate(m) {
       } else t2 = sm ? (r ? (2 * total + r.avg) / 3 : total) : mean([th, ta, r?.avg]);
       if (t2 != null) { const s2 = eh != null && ea != null && eh + ea > 0 ? eh / (eh + ea) : .5; total = t2; eh = t2 * s2; ea = t2 * (1 - s2); }
       parts = {th, ta, r, rf, imp};
+    }
+    // ρυθμός διαιτητή (backtest: μόνο La Liga βελτιώνει) — διαιτητής με πολλά fouls → λιγότερα shots / shots on target
+    if (MODEL === 'smart' && REF_RHYTHM[comp]?.[k] && m.ref && eh != null && ea != null) {
+      const f = rhythmF(m, REF_RHYTHM[comp][k]);
+      if (f) { eh *= f.F; ea *= f.F; total = eh + ea; parts = {...(parts || {}), rhythm: f}; }
     }
     if (k === 'possession' && eh != null && ea != null && eh + ea > 0) { const sum = eh + ea; eh = eh / sum * 100; ea = 100 - eh; total = null; }
     out[k] = {h: eh, a: ea, t: total, parts, sm, n: Math.min(h?.c || 0, a?.c || 0)};
@@ -1264,7 +1279,7 @@ function modelInfo(m, k, E) {
   const row = (t, x) => `<tr><td class="t">${esc(t.short)}</td><td class="num">${fmt(x.baseF, 2)}<small class="mut"> (${x.nA})</small></td><td class="num">${fmt(x.baseC, 2)}<small class="mut"> (${x.nD})</small></td><td class="num">${fmt(x.attack, 2)}</td><td class="num">${fmt(x.defense, 2)}</td><td class="num">×${fmt(x.venueF, 2)}</td>${k === 'shots' ? `<td class="num">${x.da == null ? '–' : fmt(x.da, 1)}</td><td class="num">${x.ratio == null ? '–' : pct(x.ratio)} ×${fmt(x.style, 2)}</td>` : ''}<td class="num"><b>${fmt(x.exp, d)}</b></td></tr>`;
   const LG = league(k);
   return `<details class="mi"><summary>Πώς βγήκε · μοντέλο <b>έξυπνο</b></summary><div class="scroll"><table class="dt"><thead><tr><th class="t"></th><th>Βάση κάνει</th><th>Βάση δέχεται αντ.</th><th>Επίθεση</th><th>Άμυνα αντ.</th><th>Έδρα</th>${k === 'shots' ? '<th>Από DA</th><th>Μέσα περιοχή</th>' : ''}<th>Εκτίμηση</th></tr></thead><tbody>${row(team(m.h), e.sm.h)}${row(team(m.a), e.sm.a)}</tbody></table></div>
-    <p class="note">Μέσος όρος διοργάνωσης <b>${fmt(LG.L, 2)}</b> ανά ομάδα (${LG.n} ματς), έδρα ×${fmt(LG.home, 2)} / ×${fmt(LG.away, 2)} από τα δεδομένα. Βάση = (ματς × μ.ο. ομάδας + ${K_SHRINK} × μ.ο. διοργάνωσης) / (ματς + ${K_SHRINK}). Εκτίμηση = μ.ο. × επίθεση × άμυνα αντιπάλου × έδρα${k === 'shots' ? ' × στυλ· βάση σουτ = 70% σουτ + 30% επικίνδυνες επιθέσεις × ' + (e.sm.h.rDA ? fmt(e.sm.h.rDA, 3) : '–') + ' · όρια 5–24' : ''}.${REF_STATS.has(k) ? ' Σύνολο = 2/3 μοντέλο ομάδων + 1/3 διαιτητής.' : ''}</p></details>`;
+    <p class="note">Μέσος όρος διοργάνωσης <b>${fmt(LG.L, 2)}</b> ανά ομάδα (${LG.n} ματς), έδρα ×${fmt(LG.home, 2)} / ×${fmt(LG.away, 2)} από τα δεδομένα. Βάση = (ματς × μ.ο. ομάδας + ${K_SHRINK} × μ.ο. διοργάνωσης) / (ματς + ${K_SHRINK}). Εκτίμηση = μ.ο. × επίθεση × άμυνα αντιπάλου × έδρα${k === 'shots' ? ' × στυλ· βάση σουτ = 70% σουτ + 30% επικίνδυνες επιθέσεις × ' + (e.sm.h.rDA ? fmt(e.sm.h.rDA, 3) : '–') + ' · όρια 5–24' : ''}.${REF_STATS.has(k) ? ' Σύνολο = 2/3 μοντέλο ομάδων + 1/3 διαιτητής.' : ''}${E[k]?.parts?.rhythm ? ` Ρυθμός διαιτητή (fouls ×${fmt(E[k].parts.rhythm.idx, 2)} του μ.ο., ${E[k].parts.rhythm.n} ματς): εκτίμηση ×${fmt(E[k].parts.rhythm.F, 3)}.` : ''}</p></details>`;
 }
 function tileHTML(m, E, k, open) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k];
