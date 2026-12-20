@@ -186,6 +186,8 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .vb .res span{font-size:15px}.vb .res.W small{color:var(--accent);font-weight:700}.vb .res.L small{color:#ff6f95;font-weight:700}
 #vbDay .pd{opacity:.75}
 .vbx .lbox{display:none}
+.vbx .chead .rline{margin:8px 0 6px;font-size:12.5px;text-transform:none;letter-spacing:0;font-family:inherit;color:var(--text-dim)}
+.vbx .chead .rline b{text-transform:none;letter-spacing:0;color:var(--text);font:inherit;font-weight:700}
 .vbx{padding:10px 12px 14px;border-bottom:1px solid var(--border);background:var(--surface-2,rgba(255,255,255,.02))}.vb[aria-expanded="true"]{background:var(--accent-soft)}
 .vbgo{margin-top:10px;width:100%;padding:10px;border-radius:var(--radius-pill);border:1px solid var(--accent);background:none;color:var(--accent);font:700 12px "IBM Plex Mono",monospace;letter-spacing:.04em;cursor:pointer}
 .vbcat{margin-bottom:12px}.vbcat td.up{color:var(--accent);font-weight:700}.vbcat td.dn{color:var(--rose);font-weight:700}.vbcat tr.sep td{padding:0;border-bottom:2px solid var(--border)}
@@ -1514,7 +1516,7 @@ let PEND = null;
 function vbDetail(r) {
   const X = VB.ctxR[r.c]; if (!X) return '';
   let html = '';
-  try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m; return charts(m, r.k, estimate(m), r.sd); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
+  try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m, c = charts(m, r.k, estimate(m), r.sd), i = c.indexOf('</b>') + 4; return c.slice(0, i) + refLine(m) + c.slice(i); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
   return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
 }
 function gmClose() { const M = $('#gmodal'); M.hidden = true; M.querySelector('.gm').innerHTML = ''; document.body.style.overflow = ''; }
