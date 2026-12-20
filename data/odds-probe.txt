@@ -1,0 +1,416 @@
+=== ΠΑΚΕΤΟ ===
+Enrichments (200): Access Premium Odds, Access odds, Access fixtures, Access teams, Access participants, Access tv Stations, Access lineups, Access events, Access comments, Access trends, Access periods, Access inplay odds, Access stages, Access statistics, Access transfers, Access rounds, Access Types, Access Venues, Access Weather, Access States, Access Groups, Access Aggregates, Access Standing Details, Access Standing Rules, Access Markets, Access Bookmakers, Access timelines, Access today fixtures, Access enrichments (data-features), Access predictions, Access trophies, Access topscorers, Access Formations, Access Ball Coordinates, Access countries, Access continent, Access cities, Access referees, Access events, Access coaches, Access seasons, Access players, Access metadata, Access sports, Access Post-Match News, Access Pre-Match News, Access News Item Lines, Access Standing Form, Access scores, Access Sub-Types, Access Social Channels, Access Socials, Access region, Access leagues, Access Pressure Index, Acces Odd History, Access Detailed Periods, Access Fixture Expected Metrics, Access Lineup Expected Metrics, Access Predicted Lineups, Access Tranfer Rumours, Access Highlights, Access Match Facts, Access Expected Lineups, Access Rankings, Access Predicted Lineup, Access Live Predictions, Access AI Overviews
+Resources (200): {"id":244,"description":"Types by Entity"}, {"id":102,"description":"Continent By Id"}, {"id":103,"description":"All Countries"}, {"id":227,"description":"Access Latest Updated Inplay Fixtures"}, {"id":114,"description":"All Markets"}, {"id":115,"description":"Market By Id"}, {"id":239,"description":"Get Past Fixtures by Tv Station ID"}, {"id":104,"description":"Country By Id"}, {"id":118,"description":"All Bookmakers"}, {"id":119,"description":"Bookmaker By Id"}, {"id":121,"description":"Bookmakers By Fixture Id"}, {"id":105,"description":"Countries By Search"}, {"id":106,"description":"All Regions"}, {"id":107,"description":"Region By Id"}, {"id":108,"description":"Regions By Search"}, {"id":109,"description":"All Cities"}, {"id":110,"description":"City By Id"}, {"id":111,"description":"Cities By Search"}, {"id":112,"description":"All Types"}, {"id":148,"description":"Fixtures Head To Head"}, {"id":149,"description":"All Livescores"}, {"id":150,"description":"All Inplay"}, {"id":158,"description":"All Standings"}, {"id":159,"description":"Standings By Season"}, {"id":160,"description":"Standings By Round"}, {"id":161,"description":"Standing Corrections By Season Id"}, {"id":162,"description":"Schedule By Season"}, {"id":163,"description":"Schedule By Team And Season"}, {"id":168,"description":"All Prematch News Items"}, {"id":169,"description":"Prematch News By Season"}, {"id":170,"description":"Upcoming Prematch News"}, {"id":171,"description":"All Post Match News"}, {"id":172,"description":"Post Match News By Season"}, {"id":173,"description":"Upcoming Post Match News"}, {"id":174,"description":"All Venues"}, {"id":175,"description":"Venue By Id"}, {"id":113,"description":"Type By Id"}, {"id":177,"description":"Venues By Season"}, {"id":130,"description":"My Enrichments"}, {"id":176,"description":"Venues By Search"}, {"id":116,"description":"Markets By Search"}, {"id":120,"description":"Bookmakers By Search"}, {"id":131,"description":"My Resources"}, {"id":132,"description":"My Leagues"}, {"id":133,"description":"All Leagues"}, {"id":125,"description":"Prematch Odds By Fixture Id And Market Id"}, {"id":123,"description":"Prematch Odds By Fixture Id"}, {"id":129,"description":"Inplay Odds By Fixture Id And Market Id"}, {"id":128,"description":"Inplay Odds By Fixture Id And Bookmaker Id"}, {"id":127,"description":"Inplay Odds By Fixture Id"}, {"id":122,"description":"All Prematch Odds"}, {"id":126,"description":"All Inplay Odds"}, {"id":136,"description":"Enrichments By League Id"}, {"id":135,"description":"League By Id"}, {"id":134,"description":"Live Leagues"}, {"id":137,"description":"Leagues By Fixture Date"}, {"id":138,"description":"Leagues By Country"}, {"id":139,"description":"Leagues By Search"}, {"id":141,"description":"Fixtures Latest Updated"}, {"id":142,"description":"Fixture By Id"}, {"id":144,"description":"Fixtures By Date"}, {"id":145,"description":"Fixtures By Ids"}, {"id":152,"description":"Teams By Country Id"}, {"id":140,"description":"All Fixtures"}, {"id":146,"description":"Fixtures By Date Range"}, {"id":151,"description":"All Teams"}, {"id":153,"description":"Teams By Season Id"}, {"id":154,"description":"Teams By Search"}, {"id":155,"description":"Team By Id"}, {"id":228,"description":"Jerseys by League Id"}, {"id":164,"description":"All Players"}, {"id":165,"description":"Player By Id"}, {"id":166,"description":"Players By Country Id"}, {"id":167,"description":"Players By Search"}, {"id":178,"description":"All Seasons"}, {"id":179,"description":"Season By Id"}, {"id":180,"description":"Seasons By Search"}, {"id":147,"description":"Fixtures By Date Range For Team"}, {"id":181,"description":"Squad By Team"}, {"id":182,"description":"Squad By Season And Team"}, {"id":183,"description":"All Tv Stations"}, {"id":184,"description":"Tv Stations By Fixture"}, {"id":191,"description":"Topscorers By Stage Id"}, {"id":192,"description":"Topscorers By Season Id"}, {"id":198,"description":"All Stages"}, {"id":199,"description":"Stage By Id"}, {"id":224,"description":"Access Latest (updated) Inplay Odds"}, {"id":201,"description":"Stages By Season Id"}, {"id":202,"description":"All Rivals"}, {"id":203,"description":"Rivals By Team Id"}, {"id":204,"description":"All Commentaries"}, {"id":205,"description":"Commentaries By Fixture Id"}, {"id":210,"description":"All Transfers"}, {"id":211,"description":"Latest Transfers"}, {"id":212,"description":"Transfer By Id"}, {"id":214,"description":"Transfer By Team Id"}, {"id":215,"description":"Transfer By Player Id"}, {"id":225,"description":"Access Latest (updated) Pre-match Odds"}, {"id":226,"description":"Schedule By Team"}, {"id":218,"description":"All Predictions"}, {"id":101,"description":"All Continents"}, {"id":219,"description":"Predictability By League Id"}, {"id":232,"description":"Access Bookmaker Event Ids"}, {"id":233,"description":"Upcoming Fixtures by Market Id"}, {"id":222,"description":"Value Bets By Fixture Id"}, {"id":221,"description":"All Value Bets"}, {"id":220,"description":"Predictions By Fixture Id"}, {"id":209,"description":"Referees By Search"}, {"id":223,"description":"Live standings by League Id"}, {"id":200,"description":"Stages By Search"}, {"id":124,"description":"Prematch Odds By Fixture Id And Bookmaker Id"}, {"id":235,"description":"Tv Station by Id"}, {"id":237,"description":"Transfers Between Date Range"}, {"id":216,"description":"States By Sport"}, {"id":185,"description":"All Coaches"}, {"id":186,"description":"Latest Coaches"}, {"id":187,"description":"Coach By Id"}, {"id":188,"description":"Coaches By Country Id"}, {"id":189,"description":"Coaches By Search"}, {"id":217,"description":"State By Id"}, {"id":229,"description":"Access Seasons By Team Id"}, {"id":231,"description":"Access entity filters"}, {"id":234,"description":"Latest Updated Players"}, {"id":143,"description":"Fixtures By Search"}, {"id":236,"description":"Referees by Season Id"}, {"id":238,"description":"State by Id"}, {"id":156,"description":"Leagues By Team Id"}, {"id":157,"description":"Current Leagues By Team Id"}, {"id":194,"description":"All Rounds"}, {"id":195,"description":"Round By Id"}, {"id":196,"description":"Rounds By Search"}, {"id":197,"description":"Rounds By Season Id"}, {"id":206,"description":"All Referees"}, {"id":207,"description":"Referee By Id"}, {"id":208,"description":"Referees By Country Id"}, {"id":240,"description":"Upcoming Fixtures by Tv Station ID"}, {"id":241,"description":"Season Statistics by Entity"}, {"id":242,"description":"Statistics by Round"}, {"id":243,"description":"Statistics by Stage"}, {"id":245,"description":"All Shotdata"}, {"id":246,"description":"Shot Data by Fixture Date"}, {"id":247,"description":"All Premium Odds"}, {"id":249,"description":"Premium Odds by Fixture Id and Bookmaker Id"}, {"id":250,"description":"Premium Odds by Fixture Id and Market Id"}, {"id":248,"description":"Premium Odds by Fixture Id"}, {"id":251,"description":"All Premium Bookmakers"}, {"id":252,"description":"All Premium Markets"}, {"id":253,"description":"Updated Premium Odds In Time Range"}, {"id":254,"description":"Get All Premium Odds History"}, {"id":255,"description":"Get Premium Odds History Updated Between Time Range"}, {"id":256,"description":"Extended Squad by Team"}, {"id":257,"description":"All expected metrics by Fixture"}, {"id":258,"description":"All expected metrics by Player"}, {"id":259,"description":"Retrieve (latest) Lineups by Player"}, {"id":260,"description":"Retrieve (latest) Lineups by Team"}, {"id":261,"description":"Custom Player Search Endpoint"}, {"id":262,"description":"All Team Of The Week"}, {"id":263,"description":"Latest Team Of The Week by League Id"}, {"id":264,"description":"Team Of The Week by Round Id"}, {"id":265,"description":"All Driver Standings"}, {"id":266,"description":"Driver Standings By Season"}, {"id":267,"description":"All Driver Standings"}, {"id":268,"description":"Driver Standings By Season"}, {"id":269,"description":"Laps by Fixture ID"}, {"id":270,"description":"Laps by Fixture ID and Driver ID"}, {"id":271,"description":"Latest Laps by Fixture ID"}, {"id":272,"description":"Laps by Fixture ID and Lap Number"}, {"id":273,"description":"Pitstops by Fixture ID"}, {"id":274,"description":"Pitstops by Fixture ID and Driver ID"}, {"id":275,"description":"Latest Pitstops by Fixture ID"}, {"id":276,"description":"Pitstops by Fixture ID and Lap Number"}, {"id":277,"description":"Stints by Fixture ID"}, {"id":278,"description":"Stints by Fixture ID and Driver ID"}, {"id":279,"description":"Latest Stints by Fixture ID"}, {"id":280,"description":"Stints by Fixture ID and Stint Number"}, {"id":281,"description":"All Transfer Rumours"}, {"id":282,"description":"Transfer Rumours by ID"}, {"id":283,"description":"Transfer Rumours by Date Range"}, {"id":284,"description":"Transfer Rumours by Team"}, {"id":285,"description":"Transfer Rumours by Player"}, {"id":286,"description":"Transfer Rumours Configuration"}, {"id":287,"description":"Team Expected Lineups"}, {"id":288,"description":"Player Expected Lineups"}, {"id":289,"description":"All Match Facts"}, {"id":290,"description":"Match Facts by Fixture ID"}, {"id":291,"description":"Match Facts by Fixture Date Range"}, {"id":292,"description":"Match Facts by League ID"}, {"id":293,"description":"Team Rankings All"}, {"id":294,"description":"Team Rankings by Date"}, {"id":295,"description":"Team Rankings by Team"}, {"id":301,"description":"Player Predicted Lineups"}, {"id":302,"description":"Team Predicted Lineups"}, {"id":303,"description":"Access Season Brackets"}, {"id":308,"description":"Standings By Round Grouped"}, {"id":309,"description":"All Live Predictions"}, {"id":310,"description":"Live Predictions By Fixture Id"}
+
+=== MARKETS (200) · 202 συνολικά ===
+Σχετικά με shots/fouls/tackles/offsides/cards/corners: 61
+  60  2-Way Corners
+  61  Asian Total Corners
+  62  Asian Handicap Corners
+  63  1st Half Asian Corners
+  64  Player to be booked
+  65  1st Player Booked
+  67  Corners
+  68  Total Corners
+  69  Alternative Corners
+  70  First Half Corners
+  71  Corner Match Bet
+  72  Corner Handicap
+  73  Time of First Corner
+  74  Team Corners
+  75  Corners Race
+  76  1st Match Corner
+  77  Last Match Corner
+  78  Multicorners
+  79  First 10 Minutes Corners
+  254  3 Way Total Corners
+  255  Number of Cards
+  264  Most Corners
+  265  Second Half Corners
+  267  Player Total Shots on Target
+  268  Player Total Shots
+  269  Corners 1X2
+  272  Asian Total Cards
+  273  Asian Handicap Cards
+  274  Both Team to Receive a Card
+  276  Both Teams to Receive More Than 2 Cards
+  277  Handicap Cards
+  278  Alternative Handicap Cards
+  279  First Card Received
+  280  Time of First Card
+  281  Team Cards
+  282  Red Card in the Match
+  284  Team Shots on Target
+  285  Team Shots
+  286  Team Offsides
+  287  Player Total Tackles
+  291  Match Shots on Target
+  292  Match Shots
+  293  Match Total Tackles
+  294  Match Offsides
+  301  Corners 1X2 1st Half
+  302  Corners Over / Under
+  322  Odd/Even Corners
+  323  Odd/Even Corners 1st Half
+  324  Handicap Corners
+  325  Handicap Corners 1st Half
+  327  Last Corner
+  328  First Corner
+  329  3-Way First Corner
+  330  Team Total Tackles
+  334  Player Shots on Target
+  335  Player Shots on Target Outside Box
+  336  Player Shots
+  337  Player Headed Shots on Target
+  338  Player Fouls Committed
+  339  Player To Be Fouled
+  340  Player Tackles
+
+=== BOOKMAKERS (200) · 122 ===
+1 10Bet · 2 bet365 · 3 188Bet · 4 5 Dimes · 5 888Sport · 6 BetFred · 7 Bet-At-Home · 8 BetCRIS · 9 Betfair · 10 BetOnline · 11 BetRedKings · 12 BetVictor · 13 Coral · 14 Dafabet · 15 Intertops · 16 Marathonbet · 17 Matchbook · 18 MyBet · 19 Paddy Power · 20 Pinnacle · 21 Sportsbet · 22 Tipico · 23 Unibet · 24 Betsafe · 25 WinLineBet · 26 Betsson · 27 Interwetten · 28 bwin · 29 WilliamHill · 30 Stan James · 31 TitanBet · 32 Ladbrokes · 33 Marathon · 34 Sbo · 35 1xbet · 36 Planetwin365 · 37 BetClic · 38 CloudBet · 39 Betway · 40 Nitrogen Sports · 41 Skybet · 44 Bovada · 45 bodog · 46 BetClick · 47 WagerBet · 48 You Wager · 49 BetUS · 50 MyBookie · 51 Sportingbet · 52 Neds · 53 Skybook · 54 Expekt · 55 NordicBet · 56 ComeOn · 57 Cashpoint · 58 MansionBet · 59 HKJC · 60 BetRegal · 61 NetBet · 62 22Bet · 64 MelBet · 65 HG · 66 Macauslot · 68 VCBet · 69 Fonbet · 71 Norway · 72 Danske Spil · 73 SportsTAB · 76 SNAI · 77 GoldBet · 80 Tipsport-Sk · 81 Singbet · 82 IBCBET · 84 MeridianBet · 86 Mansion88.com · 87 Eurobet.it · 88 Bet3000 · 90 Gioco Digitale · 91 Bwin.it · 93 Iddaa · 97 Hrvatska Lutrija · 100 Betfair AUS · 101 Sportsbet.com.au · 102 Betcity · 103 Betsonic · 105 Betflag · 106 Sisal Matchpoint · 107 Fun88 · 109 PAF.es · 112 Betfair SB · 116 Ladbrokes.com.au · 117 Spreadex · 119 NetBet.it · 126 Tab.co.nz · 127 Coolbet · 128 TopSport · 133 18Bet · 134 VBet · 136 SportPesa.it · 137 OlyBet · 138 LeoVegas.it · 140 InkaBet · 143 ATG · 144 888sportDK · 151 BetKing · 152 BetPlay · 153 SportyBet · 154 WPlay · 168 Efbet · 173 Parionsweb · 174 Bwin.fr · 183 SportYes.it · 186 Stoiximan · 190 Bet25 · 198 Winamax.fr · 203 SugarHouse · 204 Fanduel SB · 211 TonyBet · 212 Comeon.dk · 213 Ladbrokes.be · 215 Unibet.se · 216 Betano.de
+
+=== ΕΠΟΜΕΝΟΙ ΑΓΩΝΕΣ (200) · 34 ===
+
+--- Serie A · Fiorentina vs Bologna · 2026-12-20 11:30:00 (id 19713466) ---
+  [standard] status 200 · 4273 αποδόσεις · 138 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Under 9.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Over 10.0 | Over 9.0 | Under 9.5 | Under 10.0 | Under 9.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Marathonbet, Pinnacle, bet365, 1xbet) · γραμμές: Home +0 | Away +0 | Home -2 | Away -2 | Home +1 | Away +1 | Home +2 | Away +2
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Over 4.5 | Under 4.5 | Over 4.0 | Under 4.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Martin Vitik | Booked Arthur Atta | Booked Viery Lopes | Booked Franco Mastantuono | Booked Arthur Theate | Booked Nicolo Cambiaghi | Booked Alieu Njie | Booked Jens Odgaard
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Nadir Zortea | 1st Card Rahim Alhassane | 1st Card Victor Valdepenas | 1st Card Jay Enem | 1st Card Juan Miranda | 1st Card Lorenzo De Silvestri | 1st Card Alieu Njie | 1st Card Federico Croci
+    ★ 67 Corners · 4 εταιρείες (Marathonbet, Pinnacle, 1xbet, bet365) · γραμμές: Over 5.5 | Under 5.5 | Over 6.5 | Over 8.5 | Over 9.5 | Over 7.5 | Under 7.5 | Under 11.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: 12 - 14 | Over 14 | 9 - 11 | 6 - 8 | Under 6
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Over 2 | Over 3 | Over 4 | Over 5 | Under 4 | Over 17 | Over 22 | Exactly 8
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Over 4 | Under 4 | Exactly 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: Tie -1 | 1 +1 | 2 -1 | 1 -1 | Tie +1 | 2 +1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: Corner before 7:00 | No Corner before 7:00 | Corner before 8:00 | No Corner before 8:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 1 Under 4.5 | 2 Over 4.5 | 1 Over 4.5 | 2 Under 4.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: Neither 9 | 1 3 | 1 5 | 1 7 | 2 3 | 2 5 | 2 7 | 2 9
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 2 | 1
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 19.5 | Under 19.5 | Over 20.5 | Under 20.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (bet365, 1xbet, Pinnacle) · γραμμές: Over 4.5 | Under 4.5 | Over 4.0 | Over 5.0 | Under 5.0 | Under 3.5 | Under 3.0 | Over 3.5
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Franco Mastantuono | 1+ Beto | 1+ Riccardo Orsolini
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, 1xbet, WilliamHill) · γραμμές: Away Away | Draw Draw | Home Home
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Over 4.5 | Under 4.5 | Over 4.0 | Under 4.0
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (Pinnacle, bet365) · γραμμές: Home +0 | Away +0 | Home +0.5 | Away +0.5 | 2 0.0 | 1 0.0 | Home -0.5 | Away -0.5
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: Yes a Card | No a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: No 2+ Cards | Yes 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 0 | 2 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | 2 | No Card
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: Card before 30:00 | Card before 29:00 | No Card before 29:00 | Card before 28:00 | No Card before 28:00 | No Card before 30:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Over 2.5 | 2 Under 2.5 | 1 Under 2.5 | 2 Over 2.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: No Match | Yes Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1 Under 4.5 | 2 Under 4.5 | 1 Over 4.5 | 2 Over 4.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 1 Over 14.5 | 1 Under 14.5 | 1 Over 15.5 | 1 Under 15.5 | 2 Over 11.5 | 2 Under 11.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 8.5 | Under 8.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Under 27.5 | Over 26.5 | Under 26.5 | Over 27.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 1+ Jay Enem | 2+ Juan Miranda | 1+ Dodo dos Santos | 1+ Martin Vitik | 2+ Pedro Goncalves | 2+ Riccardo Orsolini | 3+ Pedro Goncalves | 3+ Arthur Atta
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 8+ Jay Enem | 6+ Arthur Atta | 1+ Beto | 2+ Salvatore Cianciulli | 2+ Lorenzo De Silvestri | 2+ Radu Dragusin | 3+ Pedro Goncalves | 3+ Antonio Pirro
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Oussama El Azzouzi | 2+ Arthur Theate | 1+ Pedro Goncalves | 1+ Artem Dovbyk | 1+ Jens Odgaard | 1+ Martin Vitik | 1+ Lewis Ferguson | 1+ Antonio Pirro
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 2+ Degnand Gnonto | 1+ Samuel Mbangula | 2+ Franco Mastantuono | 2+ Nicolo Fagioli | 4+ Roberto Piccoli | 4+ Torbjorn Heggem | 1+ Nicolo Casale | 1+ Roberto Piccoli
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 3+ Artem Dovbyk | 2+ Jens Odgaard | 3+ Mateo Pellegrino | 3+ Jay Enem | 3+ Alieu Njie | 3+ Brando Mazzeo | 3+ Dodo dos Santos | 3+ Nadir Zortea
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 4+ Martin Vitik | 1+ Nadir Zortea | 1+ Brando Mazzeo | 1+ Mateo Pellegrino | 3+ Nadir Zortea | 3+ Nicolo Casale | 6+ Eivind Helland | 6+ Nikola Moro
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- La Liga · Rayo Vallecano vs Málaga · 2026-12-20 13:00:00 (id 19732575) ---
+  [standard] status 200 · 4120 αποδόσεις · 137 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Under 10.5 | Over 10.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 10.0 | Under 10.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Marathonbet, Pinnacle, bet365, 1xbet) · γραμμές: Away -3.5 | Home -4 | Away -4 | 1 -2.0 | Away -1.5 | Home -2.5 | Away -2.5 | Home -3.5
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Under 4.5 | Over 4.5
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Carlos Dotor | Booked Alfonso Herrero | Booked Carlos Chupete | Booked Adria Pedrosa | Booked Juan Berrocal | Booked Emil Audero | Booked Eneko Jauregui | Booked Jens Cajuste
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Daniel Cardenas | 1st Card Rafa Garrido | 1st Card Juan Cruz | 1st Card Giorgi Tsitaishvili | 1st Card Adrian Nino | 1st Card Azaceta Einar Galilea | 1st Card Carlos Puga | 1st Card Alexandre Alemao
+    ★ 67 Corners · 4 εταιρείες (bet365, 1xbet, Pinnacle, Marathonbet) · γραμμές: Over 10 | Over 8 | Under 11 | Over 11 | Over 8.5 | Under 8.5 | Over 9.5 | Under 9.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: 12 - 14 | 9 - 11 | Over 14 | 6 - 8 | Under 6
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Exactly 11 | Exactly 6 | Over 15 | Exactly 17 | Over 4 | Under 7 | Exactly 21 | Exactly 13
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Under 5 | Exactly 5 | Over 5
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: 2 +2 | Tie +2 | 1 -2
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: Corner before 7:00 | No Corner before 7:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 1 Over 5.5 | 1 Under 5.5 | 2 Over 3.5 | 2 Under 3.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: Neither 9 | Neither 3 | Neither 5 | 2 3 | 2 9 | 1 3 | 1 7 | 2 5
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 23.5 | Under 23.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 2 εταιρείες (Pinnacle, bet365) · γραμμές: Under 3.5 | Over 3.5 | Over 5.5 | Under 5.0 | Under 5.5 | Over 4.5 | Under 4.5 | Under 4.0
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Sergio Camello
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, WilliamHill, 1xbet) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Over 4.5 | Under 4.5
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (Pinnacle, bet365) · γραμμές: Home +0 | Away +0.5 | Away +1 | Away +0 | Home +0.5 | Home +1 | 1 0.0 | 2 0.0
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: No a Card | Yes a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: No 2+ Cards | Yes 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 0 | 2 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: Card before 28:00 | No Card before 28:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Over 2.5 | 1 Under 2.5 | 2 Over 2.5 | 2 Under 2.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: No Match | Yes Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1 Under 6.5 | 1 Over 5.5 | 1 Under 5.5 | 1 Over 6.5 | 2 Over 3.5 | 2 Under 3.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 2 Over 11.5 | 2 Under 11.5 | 1 Over 17.5 | 1 Under 17.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 10.5 | Under 10.5 | Over 9.5 | Under 9.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Over 29.5 | Under 29.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 1+ Ramon Enriquez | 1+ Azaceta Einar Galilea | 2+ David Larrubia | 1+ Andrei Ratiu | 1+ Carlos Dotor | 1+ Rafa Rodriguez | 2+ Adrian Nino | 2+ Alexandre Alemao
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 7+ Pedro Diaz | 5+ Carlos Dotor | 3+ Jorge De Frutos | 1+ Ivan Alonso | 6+ Carlos Chupete | 6+ Bouare Gnangoro | 3+ Carlos Puga | 7+ Ivan Alonso
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ David Larrubia | 3+ Adrian Nino | 1+ Ivan Balliu | 1+ Randy Nteka | 1+ Mujaid Sadick | 3+ Carlos Chupete | 1+ Adrian Nino | 1+ Andrei Ratiu
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 4+ Rafa Garrido | 1+ Isi Palazon | 1+ David Larrubia | 2+ Sergio Camello | 3+ Adrian Nino | 3+ Giorgi Tsitaishvili | 3+ Sergio Camello | 1+ Carlos Chupete
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 3+ Angel Recio | 4+ Isi Palazon | 2+ Ramon Enriquez | 2+ Carlos Chupete | 5+ Eneko Jauregui | 3+ Juan Cruz | 1+ Isi Palazon | 5+ Carlos Dotor
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 1+ Bouare Gnangoro | 1+ Adrian Nino | 4+ Carlos Puga | 1+ Jose Salinas | 6+ Ramon Enriquez | 1+ Carlos Dotor | 1+ Carlos Chupete | 2+ Oscar Valentin
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- Serie A · Venezia vs Monza · 2026-12-20 14:00:00 (id 19713458) ---
+  [standard] status 200 · 4417 αποδόσεις · 138 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Under 9.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.0 | Under 9.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Marathonbet, Pinnacle, bet365, 1xbet) · γραμμές: Away +1.5 | Home -1 | Home -0.5 | 2 +0.5 | Home -2 | Away -2 | Home +1.5 | Away -2.5
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Over 4.0 | Under 4.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Andrea Adorante | Booked Matteo Dagasso | Booked Samuele Birindelli | Booked Alfred Duncan | Booked Armel Bella-Kotchap | Booked Cyril Ngonge | Booked Lorenzo Montipo | Booked Mathis Mout
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Samuele Birindelli | 1st Card Toma Basic | 1st Card Simon Sohm | 1st Card Ridgeciano Haps | 1st Card Redouane Halhal | 1st Card Adam Bakoune | 1st Card Manga Foe Ondoa | 1st Card Ale Gomes
+    ★ 67 Corners · 4 εταιρείες (Pinnacle, Marathonbet, 1xbet, bet365) · γραμμές: Over 8 | Under 8 | Over 8.5 | Under 8.5 | Over 7.5 | Over 9.5 | Under 9.5 | Over 10.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: 6 - 8 | Over 14 | 9 - 11 | 12 - 14 | Under 6
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Under 20 | Over 19 | Under 17 | Over 17 | Over 1 | Over 4 | Over 5 | Exactly 1
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Under 4 | Over 4 | Exactly 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: Tie +1 | 1 -1 | 2 +1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: Corner before 8:00 | No Corner before 8:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 2 Over 4.5 | 2 Under 4.5 | 1 Over 4.5 | 1 Under 4.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 9 | Neither 3 | Neither 7 | 2 3 | 2 5 | 1 3 | 1 9 | 2 7
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 2 | 1
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 2 | 1
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Under 18.5 | Over 18.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Under 0.5 | Over 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (bet365, Pinnacle, 1xbet) · γραμμές: Over 3.5 | Under 3.5 | Under 3.0 | Over 5.0 | Over 3.0 | Under 2.5 | Over 2.5 | Over 4.5
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Akor Adams | 1+ John Yeboah
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, 1xbet, WilliamHill) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Under 4.5 | Under 4.0 | Over 4.0 | Over 4.5
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (bet365, Pinnacle) · γραμμές: 2 0.0 | 1 0.0 | Home -0.5 | Away -0.5 | Home +0 | Away +0 | Home +0.5 | Away +0.5
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: No a Card | Yes a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: No 2+ Cards | Yes 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 0 | 2 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: Card before 32:00 | No Card before 32:00 | Card before 30:00 | No Card before 30:00 | Card before 28:00 | No Card before 28:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Over 2.5 | 2 Under 1.5 | 2 Under 2.5 | 2 Over 2.5 | 1 Under 2.5 | 1 Over 1.5 | 1 Under 1.5 | 2 Over 1.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: No Match | Yes Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1 Under 4.5 | 2 Under 3.5 | 1 Over 4.5 | 2 Over 3.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 2 Under 11.5 | 1 Under 15.5 | 2 Over 11.5 | 1 Over 15.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 8.5 | Under 8.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Over 27.5 | Under 27.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 2+ Kornel Lisman | 1+ Exequiel Zeballos | 1+ Juan Jesus | 2+ Alfred Duncan | 2+ Cyril Ngonge | 2+ Andrea Colpani | 2+ Gustavo Varela | 2+ Simone Panada
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 1+ Lamine Dabo | 2+ Lamine Dabo | 2+ Yvan Maye | 4+ Kike Perez | 1+ Simon Sohm | 5+ Simon Sohm | 1+ Eddy Kouadio | 3+ Ridgeciano Haps
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 2+ Jay Robinson | 2+ Cyril Ngonge | 1+ Matias Moreno | 1+ Matteo Dagasso | 1+ Antoine Hainaut | 1+ Mathis Mout | 1+ Thierry Correia | 1+ Armel Bella-Kotchap
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 4+ Patrick Ciurria | 5+ Kike Perez | 1+ Kornel Lisman | 4+ Andrea Carboni | 3+ Mathis Mout | 3+ Simon Sohm | 1+ Alfred Duncan | 1+ Matteo Dagasso
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 3+ Ricardo Mangas | 3+ Richie Sagrado | 1+ John Yeboah | 1+ Redouane Halhal | 4+ Lorenzo Lucchesi | 2+ Simone Panada | 2+ Rufai Mohammed | 3+ Matias Moreno
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 1+ Saba Goglichidze | 1+ Antoine Hainaut | 5+ Simone Panada | 4+ Kike Perez | 4+ Leonardo Colombo | 4+ Matteo Pessina | 3+ Toni Fernandez | 4+ Richie Sagrado
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- Premier League · Sunderland vs Crystal Palace · 2026-12-20 14:00:00 (id 19722044) ---
+  [standard] status 200 · 4333 αποδόσεις · 140 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Under 9.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Under 9.0 | Over 9.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (1xbet, Pinnacle, Marathonbet, bet365) · γραμμές: Home -2.5 | Away -0.5 | Home -1 | Away -1 | Away -3 | Home -2 | Away -2.5 | Away +1
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Under 4.0 | Over 4.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Quinten Timber | Booked Melker Ellborg | Booked Dario Osorio | Booked Chris Richards | Booked Zavier Gozo | Booked Joe Cowan | Booked Nathanael James Kalembo | Booked Brian Brobbey
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Felix Scott | 1st Card Quinten Timber | 1st Card Noah Sadiki | 1st Card Ben Chilwell | 1st Card Jenson Jones | 1st Card Reinildo Mandava | 1st Card Nilson Angulo | 1st Card Daichi Kamada
+    ★ 67 Corners · 4 εταιρείες (bet365, Marathonbet, 1xbet, Pinnacle) · γραμμές: Under 9 | Over 8.5 | Over 12.5 | Under 12.5 | Over 6.5 | Under 6.5 | Over 14 | Under 14
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: Under 6 | Over 14 | 6 - 8 | 12 - 14 | 9 - 11
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Under 14 | Over 19 | Exactly 5 | Exactly 1 | Exactly 6 | Under 3 | Under 4 | Over 7
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Exactly 4 | Under 4 | Over 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: 1 -1 | Tie +1 | 2 +1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: No Corner before 8:00 | Corner before 8:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 1 Under 5.5 | 2 Under 3.5 | 1 Over 5.5 | 2 Over 3.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 5 | 2 9 | Neither 9 | 1 7 | 1 5 | 2 3 | 2 7 | 1 9
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 2 | 1
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Under 19.5 | Over 19.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (bet365, 1xbet, Pinnacle) · γραμμές: Under 4.5 | Over 4.5 | Under 3.0 | Over 3.0 | Under 3.5 | Under 4.0 | Under 5.0 | Under 5.5
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Jean-Philippe Mateta | 1+ Wilson Isidor
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, WilliamHill, 1xbet) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Over 4.5 | Under 4.0 | Under 4.5 | Over 4.0
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (bet365, Pinnacle) · γραμμές: 2 0.0 | Home +1 | 1 0.0 | Away -0.5 | Home -0.5 | Away +0 | Away +0.5 | Away +1
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: Yes a Card | No a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: No 2+ Cards | Yes 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 0 | 2 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 2 | 1 | No Card
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: No Card before 29:00 | Card before 29:00 | Card before 31:00 | No Card before 31:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Under 2.5 | 1 Under 1.5 | 1 Over 1.5 | 2 Under 2.5 | 2 Over 2.5 | 1 Over 2.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: No Match | Yes Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1 Over 4.5 | 1 Under 4.5 | 2 Over 3.5 | 2 Under 3.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 1 Over 12.5 | 1 Under 12.5 | 1 Over 13.5 | 1 Under 13.5 | 2 Over 11.5 | 2 Under 11.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 8.5 | Under 8.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Over 25.5 | Under 25.5 | Over 24.5 | Under 24.5
+    ★ 293 Match Total Tackles · 1 εταιρείες (bet365) · γραμμές: Under 29.5 | Over 29.5
+    ★ 330 Team Total Tackles · 1 εταιρείες (bet365) · γραμμές: 1 Under 14.5 | 2 Over 15.5 | 2 Under 15.5 | 1 Over 14.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 2+ Jenson Jones | 1+ Jocelin Ta Bi | 2+ Wilson Isidor | 2+ Brian Brobbey | 2+ Jefferson Lerma | 2+ Quinten Timber | 2+ Jocelin Ta Bi | 2+ Habib Diarra
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 3+ Habib Diarra | 3+ Jack Whittaker | 5+ Zavier Gozo | 2+ Kevin Danso | 1+ Will Hughes | 3+ Ben Chilwell | 1+ Axel Disasi | 8+ Trey Ogunsuyi
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 2+ Wilson Isidor | 2+ Nordi Mukiele | 2+ Jean-Philippe Mateta | 2+ Nilson Angulo | 2+ Juan Angulo | 1+ Jocelin Ta Bi | 1+ Dario Osorio | 1+ Malick Fofana
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 1+ Enzo Le Fee | 3+ Brian Brobbey | 5+ Yeremy Pino | 2+ Timur Tutierov | 3+ Sebastian Williams | 2+ Eddie Nketiah | 2+ Omar Alderete | 4+ Anan Khalaili
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 3+ Habib Diarra | 3+ Ben Chilwell | 1+ Jaydee Canvot | 2+ Habib Diarra | 2+ Cheick Doucoure | 5+ Yeremy Pino | 1+ Kevin Danso | 1+ Nathanael James Kalembo
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 2+ Jules Ahoka | 2+ Kevin Danso | 1+ Jorgen Larsen | 3+ Reinildo Mandava | 2+ Zavier Gozo | 3+ Malick Fofana | 1+ Cheick Doucoure | 1+ Jules Ahoka
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- Premier League · Nottingham Forest vs Everton · 2026-12-20 14:00:00 (id 19722045) ---
+  [standard] status 200 · 3842 αποδόσεις · 137 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Under 9.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Under 9.5 | Over 9.5
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Marathonbet, 1xbet, Pinnacle, bet365) · γραμμές: Home -1.5 | Away -1.5 | Home -2.5 | Away +1 | Home -1 | Away -0.5 | Home -0.5 | Away -1
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Under 4.5 | Over 4.5
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Daniel Munoz | Booked Igor Jesus | Booked Jarrad Branthwaite | Booked Harrison Armstrong | Booked Carlos Alcaraz | Booked Braiden Graham | Booked Callum Hudson-Odoi | Booked Hayden Hackney
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Matz Sels | 1st Card Jake O'Brien | 1st Card Ainsley Maitland-Niles | 1st Card Tom King | 1st Card Jack Grealish | 1st Card Thierno Barry | 1st Card Liam Delap | 1st Card Mark Travers
+    ★ 67 Corners · 4 εταιρείες (Marathonbet, 1xbet, Pinnacle, bet365) · γραμμές: Under 10.5 | Under 5.5 | Over 13.5 | Under 10.25 | Over 7.75 | Under 7.75 | Over 10 | Under 10
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: 6 - 8 | 12 - 14 | Over 14 | 9 - 11 | Under 6
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Over 17 | Under 4 | Under 14 | Under 16 | Over 21 | Over 6 | Exactly 4 | Exactly 5
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Under 4 | Exactly 4 | Over 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: 2 +1 | Tie +1 | 1 -1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: No Corner before 8:00 | Corner before 8:00 | Corner before 7:00 | No Corner before 7:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 1 Under 5.5 | 2 Over 4.5 | 2 Under 4.5 | 1 Over 5.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 3 | 2 7 | 1 7 | Neither 3 | Neither 5 | 1 5 | Neither 7 | 1 3
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 20.5 | Under 20.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (Pinnacle, bet365, 1xbet) · γραμμές: Over 4.0 | Under 2.5 | Over 2.5 | Over 3.5 | Over 3.0 | Over 4.5 | Under 3.5 | Under 3.0
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Chris Wood | 1+ Igor Jesus
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, WilliamHill, 1xbet) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Under 3.5 | Over 3.5
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (bet365, Pinnacle) · γραμμές: 1 0.0 | 2 0.0 | Away -0.5 | Away +0 | Away +0.5 | Home -0.5 | Home +0 | Home +0.5
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: No a Card | Yes a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: Yes 2+ Cards | No 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 0 | 2 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: Card before 33:00 | No Card before 33:00 | Card before 34:00 | No Card before 34:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 2 Under 1.5 | 1 Over 1.5 | 1 Under 1.5 | 2 Over 1.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: Yes Match | No Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 2 Over 3.5 | 1 Under 4.5 | 2 Under 3.5 | 1 Over 4.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 1 Under 15.5 | 1 Over 15.5 | 2 Over 11.5 | 2 Under 11.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 7.5 | Under 7.5 | Over 8.5 | Under 8.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Under 27.5 | Over 27.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 1+ Callum Hudson-Odoi | 1+ Harrison Armstrong | 2+ Tyrique George | 1+ Nicolas Dominguez | 1+ Ainsley Maitland-Niles | 1+ Christian Norgaard | 1+ Ibrahim Sangare | 1+ Jake O'Brien
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 1+ Michael Keane | 2+ Liam Delap | 6+ Dan Ndoye | 4+ Merlin Rohl | 7+ Dan Ndoye | 7+ Chris Wood | 2+ Dan Ndoye | 3+ James Garner
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Neco Williams | 1+ Nicolas Dominguez | 1+ Jake O'Brien | 1+ Braiden Graham | 1+ Ousmane Diomande | 1+ Daniel Munoz | 1+ Tyler Dibling | 1+ Kiernan Dewsbury-Hall
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 1+ Jair Cunha | 3+ Merlin Rohl | 1+ Harrison Armstrong | 4+ Dan Ndoye | 1+ Dan Ndoye | 3+ James Garner | 1+ Christian Norgaard | 3+ Callum Hudson-Odoi
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 1+ Tyrique George | 1+ Christian Norgaard | 3+ Luca Netz | 1+ Igor Jesus | 2+ Ousmane Diomande | 4+ James Tarkowski | 3+ Daniel Munoz | 1+ Carlos Alcaraz
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 2+ Igor Jesus | 2+ James McAtee | 4+ Murillo dos Santos | 4+ James Tarkowski | 3+ Kiernan Dewsbury-Hall | 4+ Carlos Alcaraz | 1+ Callum Hudson-Odoi | 4+ Ryan Yates
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- Bundesliga · SC Freiburg vs VfB Stuttgart · 2026-12-20 14:30:00 (id 19735077) ---
+  [standard] status 200 · 4241 αποδόσεις · 138 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Over 9.5 | Under 9.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Under 9.0 | Over 9.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Pinnacle, Marathonbet, 1xbet, bet365) · γραμμές: Home -0.5 | Home +0 | Away -2 | Home -3 | Away +2 | Home -1.5 | Away -1.5 | Away +2.5
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Over 4.0 | Under 4.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Finn Jeltsch | Booked Philipp Treu | Booked Christian Gunter | Booked Deniz Undav | Booked Atakan Karazor | Booked Maximilian Mittelstadt | Booked Vincenzo Grifo | Booked Patrick Osterhage
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Maximilian Eggestein | 1st Card Marius Funk | 1st Card Nikolas Nartey | 1st Card Angelo Stiller | 1st Card Tiago Tomas | 1st Card Yannick Engelhardt | 1st Card Ermedin Demirovic | 1st Card Chris Fuhrich
+    ★ 67 Corners · 4 εταιρείες (Pinnacle, Marathonbet, 1xbet, bet365) · γραμμές: Under 9 | Under 10 | Over 9 | Over 9.5 | Under 9.5 | Over 10 | Over 6.5 | Over 14.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: 6 - 8 | 9 - 11 | Over 14 | Under 6 | 12 - 14
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Under 11 | Under 8 | Over 14 | Over 15 | Over 17 | Over 16 | Over 4 | Under 1
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Over 4 | Under 4 | Exactly 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: 1 -1 | 2 +1 | Tie +1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: Corner before 8:00 | No Corner before 8:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 2 Over 4.5 | 2 Under 4.5 | 1 Over 4.5 | 1 Under 4.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 7 | 2 5 | 2 3 | 1 5 | 1 3 | 1 9 | Neither 7 | Neither 9
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 18.5 | Under 18.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (Pinnacle, 1xbet, bet365) · γραμμές: Under 4.5 | Over 4.5 | Under 3.5 | Over 3.0 | Under 3.0 | Over 4.0 | Under 5.0 | Under 4.0
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Igor Matanovic
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, 1xbet, WilliamHill) · γραμμές: Away Away | Home Home | Draw Draw
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Under 4.5 | Under 4.0 | Over 4.0 | Over 3.5 | Under 3.5 | Over 4.5
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (Pinnacle, bet365) · γραμμές: Home -0.5 | Away +0 | Away +0.5 | Home +0 | 2 0.0 | Home +0.5 | Away -0.5 | 1 0.0
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: Yes a Card | No a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: Yes 2+ Cards | No 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 2 0 | 1 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: Card before 31:00 | Card before 29:00 | No Card before 29:00 | No Card before 31:00 | Card before 28:00 | Card before 32:00 | No Card before 32:00 | No Card before 28:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 2 Over 2.5 | 2 Under 2.5 | 1 Over 1.5 | 1 Under 1.5 | 2 Over 1.5 | 1 Over 2.5 | 1 Under 2.5 | 2 Under 1.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: No Match | Yes Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1 Over 5.5 | 2 Over 4.5 | 2 Under 4.5 | 1 Under 5.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 2 Over 12.5 | 1 Over 16.5 | 1 Under 16.5 | 2 Under 12.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Under 10.5 | Over 10.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Over 29.5 | Under 29.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 1+ Bruno Ogbus | 1+ Luca Jaquez | 2+ Tiago Tomas | 2+ Lukas Kubler | 2+ Berkay Yilmaz | 1+ Yuito Suzuki | 1+ Finn Jeltsch | 3+ Igor Matanovic
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 2+ Jordy Makengo | 7+ Leo Sauer | 6+ Lucas Holer | 4+ Lukas Kubler | 4+ Leo Sauer | 4+ Yanik Spalt | 8+ Deniz Undav | 4+ Philipp Treu
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 2+ Dzenan Pejcinovic | 1+ Igor Matanovic | 1+ Lucas Holer | 1+ Julian Chabot | 1+ Christian Gunter | 1+ Lorenz Assignon | 2+ Luca Jaquez | 3+ Dzenan Pejcinovic
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 4+ Cyriaque Irie | 1+ Leo Sauer | 3+ Maximilian Mittelstadt | 4+ Igor Matanovic | 1+ Bilal El Khannous | 1+ Deniz Undav | 1+ Yannick Engelhardt | 3+ Jamie Leweling
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 3+ Finn Jeltsch | 1+ Luca Jaquez | 1+ Leo Sauer | 1+ Nikolas Nartey | 2+ Angelo Stiller | 2+ Anthony Jung | 3+ Angelo Stiller | 3+ Lorenz Assignon
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 1+ Jan-Niklas Beste | 1+ Luca Jaquez | 3+ Maximilian Eggestein | 3+ Finn Jeltsch | 4+ Yanik Spalt | 1+ Patrick Osterhage | 1+ Keisuke Goto | 2+ Josha Vagnoman
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- Super League · Olympiacos F.C. vs Panaitolikos · 2026-12-20 15:00:00 (id 19763797) ---
+  [standard] status 200 · 3269 αποδόσεις · 124 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Under 10.5 | Over 10.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 10.0 | Under 10.0
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Pinnacle, Marathonbet, 1xbet, bet365) · γραμμές: Away -6.5 | Home -7 | Away -7 | Home -5 | Away -5 | Home -6 | Home -7.5 | Away -7.5
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Over 5.0 | Under 5.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Christos Eskentzis | Booked Remo Freuler | Booked Lampros Smyrlis | Booked Salifou Soumah | Booked Dimitrios Stournaras | Booked Novica Erakovic | Booked David Carmo | Booked Kwadwo Opoku
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Balsa Popovic | 1st Card Marius Mouandilmadji | 1st Card Efthymios Papazois | 1st Card Diego Esteban Perez | 1st Card Vasilios Rados | 1st Card Bruno Onyemaechi | 1st Card Clayton Silva | 1st Card Lampros Smyrlis
+    ★ 67 Corners · 4 εταιρείες (Pinnacle, Marathonbet, bet365, 1xbet) · γραμμές: Over 9 | Under 10.5 | Over 10 | Over 7.5 | Under 7.5 | Under 10 | Over 11.5 | Under 11.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: Under 6 | 12 - 14 | 6 - 8 | Over 14 | 9 - 11
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Over 6 | Under 9 | Over 3 | Under 21 | Exactly 17 | Exactly 5 | Over 9 | Exactly 13
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Under 5 | Exactly 5 | Over 5
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: 2 +6 | Tie +6 | 1 -6
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: No Corner before 7:00 | Corner before 7:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 2 Under 1.5 | 1 Over 7.5 | 1 Under 7.5 | 2 Over 1.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 5 | 1 9 | 2 3 | 1 7 | Neither 9 | Neither 5 | 2 9 | Neither 3
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 23.5 | Under 23.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Over 0.5 | Under 0.5
+    ★ 255 Number of Cards · 2 εταιρείες (bet365, 1xbet) · γραμμές: Over 3.5 | Under 3.5
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Armando Gonzalez
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, 1xbet, WilliamHill) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Under 3.0 | Over 3.5 | Over 3.0 | Under 3.5
+    ★ 273 Asian Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 +1.0 | 2 -1.0
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: Yes a Card | No a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: Yes 2+ Cards | No 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 1 +1 | Tie -1
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: No Card before 35:00 | Card before 33:00 | No Card before 33:00 | Card before 35:00 | Card before 32:00 | No Card before 32:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Under 1.5 | 2 Over 2.5 | 2 Under 2.5 | 1 Over 0.5 | 1 Under 0.5 | 1 Over 1.5
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 2+ Gustavo Sa | 6+ Santiago Hezze | 1+ Jota Silva | 2+ Elias Olsson | 3+ Joel Roca | 1+ Endri Goxhaj | 1+ Adriano Bregou | 4+ Amine Bassi
+  [premium] status 200 · 0 αποδόσεις · 0 markets
+
+--- La Liga · Celta de Vigo vs Atlético de Madrid · 2026-12-20 15:15:00 (id 19732580) ---
+  [standard] status 200 · 4145 αποδόσεις · 137 markets
+    ★ 60 2-Way Corners · 1 εταιρείες (bet365) · γραμμές: Under 8.5 | Over 8.5
+    ★ 61 Asian Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 8.0 | Under 8.0 | Under 8.5 | Over 8.5
+    ★ 62 Asian Handicap Corners · 4 εταιρείες (Pinnacle, Marathonbet, 1xbet, bet365) · γραμμές: Home -0.5 | Away -0.5 | Away +1 | Home +1.5 | Away +1.5 | Away -1 | Home +0 | Away +0
+    ★ 63 1st Half Asian Corners · 1 εταιρείες (bet365) · γραμμές: Over 3.5 | Under 3.5 | Under 4.0 | Over 4.0
+    ★ 64 Player to be booked · 1 εταιρείες (bet365) · γραμμές: Booked Arnau Ortiz | Booked Jorge Castillo | Booked Hugo Burcio | Booked Borja Iglesias | Booked Andres Antanon | Booked Miguel Roman | Booked Alex Baena | Booked Javier Rueda
+    ★ 65 1st Player Booked · 1 εταιρείες (bet365) · γραμμές: 1st Card Couhaib Driouech | 1st Card Marcos Alonso | 1st Card Javier Rodriguez | 1st Card Sergio Carreira | 1st Card Williot Swedberg | 1st Card Alex Grimaldo | 1st Card Hugo Alvarez | 1st Card David Hancko
+    ★ 67 Corners · 4 εταιρείες (Pinnacle, 1xbet, Marathonbet, bet365) · γραμμές: Over 8 | Under 8.5 | Over 7.5 | Under 9.5 | Over 8.5 | Under 5 | Under 8 | Under 7.5
+    ★ 68 Total Corners · 1 εταιρείες (bet365) · γραμμές: Over 14 | 12 - 14 | Under 6 | 9 - 11 | 6 - 8
+    ★ 69 Alternative Corners · 1 εταιρείες (bet365) · γραμμές: Over 3 | Over 14 | Over 15 | Exactly 4 | Over 1 | Exactly 15 | Exactly 16 | Exactly 17
+    ★ 70 First Half Corners · 1 εταιρείες (bet365) · γραμμές: Under 4 | Exactly 4 | Over 4
+    ★ 72 Corner Handicap · 1 εταιρείες (bet365) · γραμμές: Tie -1 | 1 +1 | 2 -1
+    ★ 73 Time of First Corner · 1 εταιρείες (bet365) · γραμμές: Corner before 9:00 | No Corner before 9:00
+    ★ 74 Team Corners · 1 εταιρείες (bet365) · γραμμές: 2 Under 4.5 | 2 Over 4.5 | 1 Over 3.5 | 1 Under 3.5
+    ★ 75 Corners Race · 1 εταιρείες (bet365) · γραμμές: 2 9 | Neither 9 | 1 9 | 2 3 | 2 7 | Neither 5 | Neither 7 | 1 7
+    ★ 76 1st Match Corner · 1 εταιρείες (bet365) · γραμμές: 2 | 1
+    ★ 77 Last Match Corner · 1 εταιρείες (bet365) · γραμμές: 1 | 2
+    ★ 78 Multicorners · 1 εταιρείες (bet365) · γραμμές: Over 15.5 | Under 15.5 | Under 14.5 | Over 14.5
+    ★ 79 First 10 Minutes Corners · 1 εταιρείες (bet365) · γραμμές: Under 0.5 | Over 0.5
+    ★ 255 Number of Cards · 3 εταιρείες (bet365, 1xbet, Pinnacle) · γραμμές: Over 4.5 | Under 4.5 | Over 3.5 | Under 3.5 | Under 4.0 | Under 5.0 | Over 5.0 | Under 3.0
+    ★ 267 Player Total Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Alexander Sorloth | 1+ Jonathan David
+    ★ 269 Corners 1X2 · 3 εταιρείες (Marathonbet, WilliamHill, 1xbet) · γραμμές: Home Home | Draw Draw | Away Away
+    ★ 272 Asian Total Cards · 1 εταιρείες (bet365) · γραμμές: Over 4.0 | Under 4.0 | Over 4.5 | Under 4.5
+    ★ 273 Asian Handicap Cards · 2 εταιρείες (Pinnacle, bet365) · γραμμές: Away +0.5 | Home +0.5 | Away -0.5 | Away +0 | Home -0.5 | Home +0 | 2 0.0 | 1 0.0
+    ★ 274 Both Team to Receive a Card · 1 εταιρείες (bet365) · γραμμές: No a Card | Yes a Card
+    ★ 276 Both Teams to Receive More Than 2 Cards · 1 εταιρείες (bet365) · γραμμές: Yes 2+ Cards | No 2+ Cards
+    ★ 277 Handicap Cards · 1 εταιρείες (bet365) · γραμμές: 2 0 | 1 0
+    ★ 279 First Card Received · 1 εταιρείες (bet365) · γραμμές: 1 | No Card | 2
+    ★ 280 Time of First Card · 1 εταιρείες (bet365) · γραμμές: No Card before 30:00 | Card before 31:00 | No Card before 31:00 | Card before 28:00 | No Card before 28:00 | Card before 30:00
+    ★ 281 Team Cards · 1 εταιρείες (bet365) · γραμμές: 1 Over 1.5 | 1 Under 1.5 | 2 Under 2.5 | 1 Over 2.5 | 1 Under 2.5 | 2 Over 2.5
+    ★ 282 Red Card in the Match · 1 εταιρείες (bet365) · γραμμές: Yes Match | No Match
+    ★ 284 Team Shots on Target · 1 εταιρείες (bet365) · γραμμές: 2 Under 5.5 | 1 Over 3.5 | 2 Over 5.5 | 1 Under 3.5
+    ★ 285 Team Shots · 1 εταιρείες (bet365) · γραμμές: 1 Over 10.5 | 1 Under 10.5 | 2 Over 14.5 | 2 Under 14.5
+    ★ 291 Match Shots on Target · 1 εταιρείες (bet365) · γραμμές: Over 8.5 | Under 8.5
+    ★ 292 Match Shots · 1 εταιρείες (bet365) · γραμμές: Over 25.5 | Under 25.5
+    ★ 335 Player Shots on Target Outside Box · 1 εταιρείες (bet365) · γραμμές: 1+ Abdoulaye Faye | 1+ Jorge Dominguez | 2+ Jonathan David | 3+ Pablo Duran | 1+ Marcos Llorente | 2+ Rodrigo Mendoza | 1+ Jorge Castillo | 1+ Javier Rueda
+    ★ 336 Player Shots · 1 εταιρείες (bet365) · γραμμές: 3+ Javier Rueda | 6+ Arnau Ortiz | 1+ Hugo Alvarez | 3+ Hugo Alvarez | 6+ Alex Baena | 1+ Iago Aspas | 2+ Robin Le Normand | 2+ Arnau Ortiz
+    ★ 337 Player Headed Shots on Target · 1 εταιρείες (bet365) · γραμμές: 1+ Javier Rodriguez | 1+ Jorge Castillo | 1+ Hugo Alvarez | 1+ Julian Alvarez | 1+ Ademola Lookman | 1+ Marc Pubill | 1+ Iago Aspas | 2+ Morten Hjulmand
+    ★ 338 Player Fouls Committed · 1 εταιρείες (bet365) · γραμμές: 1+ Germain Milla | 1+ Jorge Dominguez | 1+ Angel Arcos | 2+ Abdoulaye Faye | 2+ Germain Milla | 2+ Jorge Dominguez | 2+ Obed Vargas | 2+ Angel Arcos
+    ★ 339 Player To Be Fouled · 1 εταιρείες (bet365) · γραμμές: 1+ Marcos Alonso | 1+ Javier Rueda | 2+ Marc Pubill | 4+ Rodrigo Mendoza | 3+ Alex Grimaldo | 2+ Javier Rueda | 4+ Marc Pubill | 2+ Marcos Llorente
+    ★ 340 Player Tackles · 1 εταιρείες (bet365) · γραμμές: 4+ Jones El-Abdellaoui | 4+ Hugo Gonzalez | 4+ Jorge Koke | 4+ Miguel Roman | 1+ Abdoulaye Faye | 2+ Romeo Hueso | 2+ Iago Aspas | 3+ Alvaro Nunez
+  [premium] status 200 · 0 αποδόσεις · 0 markets
