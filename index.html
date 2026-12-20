@@ -90,6 +90,8 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 #slip .si .x{background:none;border:0;color:var(--text-faint);font-size:18px;cursor:pointer;padding:0}
 #slip .sf{padding:10px 14px;font-size:11.5px;color:var(--text-faint);border-top:1px solid var(--border)}
 #slip .e{padding:18px 14px;font-size:13px;color:var(--text-faint)}
+.tile .od{display:block;font:600 11px "IBM Plex Mono",monospace;color:var(--text-dim);margin-top:1px;white-space:nowrap}.tile .od.b365{color:#e8c25a}
+.tlab .b365k{color:#e8c25a}
 </style>
 </head>
 <body>
@@ -483,7 +485,7 @@ function sumRows(rows) {
   if (!rows.length) return null;
   const S = k => rows.reduce((a, r) => a + (r[k] || 0), 0), n = S('matches');
   if (!n) return null;
-  return {n, cards: (S('yellow') + S('red') + S('yr')) / n, yellow: S('yellow') / n, red: S('red') + S('yr'), fouls: rows.some(r => r.fouls != null) ? S('fouls') / n : null, pens: S('pens') / n, name: rows[0].league};
+  return {n, cards: (S('yellow') + S('red') + S('yr')) / n, yellow: S('yellow') / n, red: S('red') + S('yr'), fouls: (() => { const F = rows.filter(r => r.fouls != null && r.matches); const m = F.reduce((a, r) => a + r.matches, 0); return m ? F.reduce((a, r) => a + r.fouls, 0) / m : null; })(), pens: S('pens') / n, name: rows[0].league};
 }
 function refComp(id) {
   const r = RX?.refs?.[id]; if (!r) return null;
@@ -1092,7 +1094,9 @@ function lineMini(m, k, side, E) {
   const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
   const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
   const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${lkey(m.id, k, side)}">${d < 0 ? '−' : '+'}</span>`;
-  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small><span class="stps">${st(-1)}${st(1)}</span>`;
+  const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, bk = L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
+  const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(bk)}">@${fmt(odd, 2)}</small>` : '';
+  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
@@ -1279,16 +1283,17 @@ function refLine(m) {
   if (!m.ref) return '<div class="rline">Διαιτητής: <b>δεν έχει οριστεί ακόμα</b> <small>· ελέγχεται κάθε μέρα</small></div>';
   const C = refComp(m.ref.id), A = afDom(m.ref.id), eu = C?.eu, dom = C?.dom;
   const part = [];
-  part.push(`Ευρώπη: <b>${eu ? eu.n : 0}</b> αγ.${eu ? ` · ${fmt(eu.cards, 2)} cards/αγ` : ''}`);
-  if (dom) part.push(`${esc(dom.name)}: <b>${dom.n}</b> αγ. · ${fmt(dom.cards, 2)} cards/αγ`);
-  else if (A) part.push(`${esc(A.league)}: <b>${A.n}</b> αγ. · ${fmt(A.cards, 2)} cards/αγ`);
+  const fl = f => f != null ? ` · ${fmt(f, 1)} fouls/αγ` : '';
+  part.push(`Ευρώπη: <b>${eu ? eu.n : 0}</b> αγ.${eu ? ` · ${fmt(eu.cards, 2)} cards/αγ${fl(eu.fouls)}` : ''}`);
+  if (dom) part.push(`${esc(dom.name)}: <b>${dom.n}</b> αγ. · ${fmt(dom.cards, 2)} cards/αγ${fl(dom.fouls ?? A?.fouls)}`);
+  else if (A) part.push(`${esc(A.league)}: <b>${A.n}</b> αγ. · ${fmt(A.cards, 2)} cards/αγ${fl(A.fouls)}`);
   else part.push('Εγχώριο: <b>–</b>');
   const src = dom ? 'εγχώρια από Sportmonks' : A ? `εγχώρια από API-Football ως «${esc(A.name)}, ${esc(A.country)}»` : 'δεν βρέθηκαν εγχώρια ματς';
-  return `<div class="rline">Διαιτητής: <span class="rn">${esc(m.ref.name)}</span>${C?.country ? ` <small>(${esc(C.country)})</small>` : ''}<br>${part.join(' · ')}<br><small>3 σεζόν · ${src}</small></div>`;
+  return `<div class="rline">Διαιτητής: <span class="rn">${esc(m.ref.name)}</span>${C?.country ? ` <small>(${esc(C.country)})</small>` : ''}<br>${part.join(' · ')}<br><small>${RX?.seasons ? new Set(RX.seasons.filter(x => x.includes('/'))).size || 3 : 3} σεζόν · ${src}</small></div>`;
 }
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
-  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα για ανάλυση</div>${EST.map(([k]) => tileHTML(m, E, k, open)).join('')}</div>`;
+  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα για ανάλυση · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.map(([k]) => tileHTML(m, E, k, open)).join('')}</div>`;
   let panel = '';
   if (open) {
     const b = REF_STATS.has(open) ? 'disc' : 'main', sel = SEL[m.id + ':' + b];

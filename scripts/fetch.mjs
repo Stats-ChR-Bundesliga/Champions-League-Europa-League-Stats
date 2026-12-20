@@ -207,7 +207,9 @@ if (tried && failed === tried) process.exit(1);
 // Για κάθε διαιτητή που έχει σφυρίξει στα αρχεία μας: στατιστικά ανά σεζόν σε όλες τις διοργανώσεις
 // (εγχώριο πρωτάθλημα, κύπελλο, Champions / Europa / Conference League κ.λπ.), από το Sportmonks.
 const REF_TYPES = { 188: 'matches', 84: 'yellow', 83: 'red', 85: 'yr', 56: 'fouls', 47: 'pens' };
-const REF_SEASONS = new Set([...SEASONS, ...SEASONS.flatMap(n => n.split('/'))]); // 2026/2027 και 2026, 2027 (ημερολογιακές σεζόν)
+// + μία σεζόν ακόμα μόνο για τα στατιστικά διαιτητών (REF_EXTRA, π.χ. 2023/2024)
+const REF_ALL = [...SEASONS, ...(process.env.REF_EXTRA || '2023/2024').split(',').map(x => x.trim()).filter(Boolean)];
+const REF_SEASONS = new Set([...REF_ALL, ...REF_ALL.flatMap(n => n.split('/'))]); // 2026/2027 και 2026, 2027 (ημερολογιακές σεζόν)
 // Βγάζει έναν αριθμό από τις διάφορες μορφές value του Sportmonks ({total}, {count}, {all:{count}}, αριθμός)
 function total(v) {
   if (v == null) return null;
