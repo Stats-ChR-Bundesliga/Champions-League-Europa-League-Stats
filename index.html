@@ -1516,7 +1516,10 @@ $('#seasons').onclick = e => { const b = e.target.closest('button'); if (b && b.
 function clear() {
   for (const id of ['#kpis', '#upList', '#tTable', '#mTable', '#rTable', '#rDetail', '#pGrid', '#sTable', '#mList']) $(id).innerHTML = '';
 }
-const getJSON = f => fetch(f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { if (!d.updated) throw new Error('empty'); return d; });
+// διαιτητές που περνάμε με το χέρι (data/refs-manual.json): μπαίνουν μόνο όπου το Sportmonks δεν έχει ακόμα διαιτητή
+const REFSP = fetch('data/refs-manual.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const getJSON = f => fetch(f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { if (!d.updated) throw new Error('empty'); return d; })
+  .then(d => REFSP.then(R => { for (const m of d.matches || []) if (!m.ref && R[m.id]) m.ref = {...R[m.id], manual: true}; return d; }));
 function tagSeason(d, cc) {
   // προκριματικοί = ό,τι παίχτηκε πριν από την πρώτη αγωνιστική της league phase της σεζόν
   const lp = d.matches.filter(m => /league/i.test(m.stage)).map(m => m.date), start = lp.length ? Math.min(...lp) - 864e5 : -Infinity;
