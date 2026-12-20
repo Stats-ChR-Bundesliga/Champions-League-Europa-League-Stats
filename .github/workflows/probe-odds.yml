@@ -2,6 +2,10 @@ name: Δοκιμή odds (Sportmonks)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe-odds.yml'
+      - 'scripts/probe-odds.mjs'
 
 permissions:
   contents: write
