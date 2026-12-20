@@ -1328,10 +1328,11 @@ $('#upList').addEventListener('click', e => {
 
 // VALUE BETS: όλες οι γραμμές από όλα τα πρωταθλήματα, ταξινομημένες με το ρεαλιστικό value.
 // Για κάθε πρωτάθλημα φορτώνει τα δεδομένα του (3 σεζόν) και υπολογίζει με τον ίδιο κώδικα των εκτιμήσεων.
+const BKN = {2: 'bet365', 20: 'Pinnacle', 35: '1xbet', 16: 'Marathonbet'};
 const VB = {min: 0.05, cor: false, lg: '', day: '', ctx: {}, busy: 0};
 const dayK = ms => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 const dayL = ms => new Date(ms).toLocaleDateString('el-GR', {weekday: 'short', day: 'numeric', month: 'numeric'}).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-try { const v = JSON.parse(localStorage.getItem('vb') || '{}'); if (v.min != null) VB.min = v.min; VB.cor = !!v.cor; } catch {}
+try { const v = JSON.parse(localStorage.getItem('vb') || '{}'); if (v.min >= 0.05) VB.min = v.min; VB.cor = !!v.cor; } catch {}
 function vbCtx(c) {
   if (VB.ctx[c]) return VB.ctx[c];
   const other = DOMESTIC.has(c) ? null : c === 'ucl' ? 'uel' : 'ucl';
@@ -1384,7 +1385,7 @@ async function vbScan() {
           if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
         }
       }
-      if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past});
+      if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, bk: LINES[key].src === 'auto' ? (BKN[LINES[key].bk] || 'auto') : ''});
       if (best && past) { const o = out[out.length - 1], res = m.done ? (sd === 't' ? tot(m, k) : val(m, k, sd === 'h' ? 0 : 1)) : null;
         o.res = res; o.out = res == null ? null : res === best.line ? 'P' : (best.s === 'O' ? res > best.line : res < best.line) ? 'W' : 'L'; }
     }
@@ -1393,7 +1394,7 @@ async function vbScan() {
 }
 function vbRender() {
   const box = $('#vbList'); if (!VB.rows) return;
-  $('#vbMin').innerHTML = [[0, 'ΟΛΑ'], [0.05, '+5%'], [0.1, '+10%'], [0.15, '+15%']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VB.min === v}">${t}</button>`).join('');
+  $('#vbMin').innerHTML = [[0.05, '+5%'], [0.1, '+10%'], [0.15, '+15%']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VB.min === v}">${t}</button>`).join('');
   $('#vbCor').innerHTML = `<button type="button" data-v="cor" aria-pressed="${VB.cor}">ΜΕ CORNERS</button>`;
   const lgs = [...new Set(VB.rows.map(r => r.c))];
   $('#vbLg').innerHTML = '<option value="">Όλα τα πρωταθλήματα</option>' + lgs.map(c => `<option value="${c}"${VB.lg === c ? ' selected' : ''}>${esc(COMPS[c])}</option>`).join('');
@@ -1407,7 +1408,7 @@ function vbRender() {
     + `<button type="button" data-d="" aria-pressed="${!VB.day}">ΕΠΟΜΕΝΑ</button>`
     + days.filter(([k]) => !isPastDay(k)).map(([k, ms]) => `<button type="button" data-d="${k}" aria-pressed="${VB.day === k}">${esc(dayL(ms))}</button>`).join('');
   const H = VB.day === 'hist', pastDay = H || days.some(([k]) => k === VB.day && VB.rows.every(r => dayK(r.m.date) !== k || r.past));
-  const R = VB.rows.filter(r => (VB.min ? r.rv >= VB.min - 1e-9 : true) && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg)
+  const R = VB.rows.filter(r => r.rv >= Math.max(VB.min, 0.05) - 1e-9 && (VB.cor || r.k !== 'corners') && (!VB.lg || r.c === VB.lg)
     && (H ? r.past : VB.day ? dayK(r.m.date) === VB.day : !r.past));
   if (H) R.sort((a, b) => b.m.date - a.m.date || b.rv - a.rv);
   const sg = v => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`;
@@ -1419,7 +1420,7 @@ function vbRender() {
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} role="button" tabindex="0"><span class="rk">${i + 1}</span>
       <div><div class="mk">${esc(TILE[r.k] || r.k)} <em>· ${esc(r.who)}</em></div>
-      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}</span></div>
+      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}${r.bk ? ` · ${esc(r.bk)}` : ''}</span></div>
       <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}${r.past ? `<div class="res ${r.out || ''}">${r.out ? `<span>${r.out === 'W' ? '✅' : r.out === 'L' ? '❌' : '↩️'}</span><small>τελικό ${fmt(r.res, 0)}</small>` : '<small>αναμονή αποτελέσματος</small>'}</div>` : ''}</div>
       <div class="ev"><b class="${r.rv >= 0.1 ? '' : 'lo'}">${sg(r.rv)}</b><small>μοντ. ${sg(r.mv)}</small></div>
       <button type="button" class="add" data-i="${i}" aria-pressed="${!!SLIP[skey(r)]}" aria-label="Στα bets μου">${SLIP[skey(r)] ? '✓' : '+'}</button></div>`;
