@@ -106,11 +106,17 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 .chart .bars .line:not(.bk) span{bottom:auto;top:1px}
 .chart .bars .line.bk span{bottom:1px;top:auto}
 .chart .bars em{z-index:3;background:var(--surface);border-radius:4px;padding:0 2px 1px;line-height:1.1;bottom:calc(100% + 1px)}
+#gmodal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#gmodal[hidden]{display:none}
+#gmodal .gm{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 20px 60px #000c}
+#gmodal .gm .gcard{margin:0;border:0}
+@media(min-width:700px){#gmodal{align-items:center}}
 </style>
 </head>
 <body>
 <button type="button" id="slipBtn" data-n="0" aria-expanded="false">ΤΑ BETS ΜΟΥ <b id="slipN">0</b></button>
 <div id="slip" hidden></div>
+<div id="gmodal" hidden><div class="gm"></div></div>
 <div class="wrap">
   <header>
     <div class="title-block">
@@ -1509,8 +1515,11 @@ function vbDetail(r) {
   const X = VB.ctxR[r.c]; if (!X) return '';
   let html = '';
   try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m; return charts(m, r.k, estimate(m), r.sd); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
-  return `<div class="vbx" data-key="${skey(r)}">${html}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
+  return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
 }
+function gmClose() { const M = $('#gmodal'); M.hidden = true; M.querySelector('.gm').innerHTML = ''; document.body.style.overflow = ''; }
+document.addEventListener('click', e => { if (e.target.id === 'gmodal' || e.target.closest('#gmodal .gclose')) gmClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#gmodal').hidden) gmClose(); });
 function goMatch(c, mid, k) {
   PEND = {mid: +mid, k};
   location.hash = '#upcoming';
@@ -1523,6 +1532,14 @@ $('#vbList').addEventListener('click', e => {
   if (v) { VEN = v.dataset.v; try { localStorage.setItem('ven', VEN); } catch {} keepPlace(v, vbRender); return; }
   const g = e.target.closest('[data-go]');
   if (g) { const [c, mid, k] = g.dataset.go.split('|'); goMatch(c, mid, k); return; }
+  const bb = e.target.closest('.vbx .bars .b[data-m]');
+  if (bb) {   // ανάλυση του αγώνα της μπάρας σε παράθυρο
+    const X = VB.ctxR[bb.closest('.vbx').dataset.c]; if (!X) return;
+    const gm = X.ALLM.find(x => x.id == bb.dataset.m) || X.POOL.find(x => x.id == bb.dataset.m); if (!gm) return;
+    const html = withCtx(X, () => gameCard(gm));
+    const M = $('#gmodal'); M.querySelector('.gm').innerHTML = html; M.querySelector('details.gall')?.setAttribute('open', ''); M.hidden = false; document.body.style.overflow = 'hidden';
+    return;
+  }
   if (e.target.closest('.vbx')) return;
   const a = e.target.closest('.add');
   if (a) { e.stopPropagation(); slipToggle(VB.vis[+a.dataset.i]); return; }
