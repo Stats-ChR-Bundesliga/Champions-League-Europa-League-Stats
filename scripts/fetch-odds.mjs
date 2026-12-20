@@ -19,7 +19,9 @@ const MARKETS = {
   292: ['shots', 'match'], 285: ['shots', 'team'],
   291: ['sot', 'match'], 284: ['sot', 'team'],
   293: ['tackles', 'match'], 330: ['tackles', 'team'],
+  80: ['goals', 'match'], 81: ['goals', 'match'], 86: ['goals', 'team'],
 };
+const M1X2 = 1;   // Fulltime Result
 if (!TOKEN && !MOCK) { console.error('Λείπει το SPORTMONKS_TOKEN.'); process.exit(1); }
 
 let calls = 0;
@@ -52,7 +54,13 @@ const half = x => x != null && Math.abs(x * 2 % 2) === 1;   // μόνο γραμ
 // odds ενός αγώνα -> { 'k:sd': {line, over, under, alts, bk} }
 export function parse(odds) {
   const G = {};   // 'k:sd' -> bookmaker -> line -> {o,u}
+  const X = {};   // 1Χ2: bookmaker -> {h,d,a}
   for (const o of odds) {
+    if (o.market_id === M1X2) {
+      const l = String(o.label || o.name || '').toLowerCase(), k = l === '1' || l === 'home' ? 'h' : l === 'x' || l === 'draw' ? 'd' : l === '2' || l === 'away' ? 'a' : null, v = num(o.value);
+      if (k && v > 1) (X[o.bookmaker_id] ||= {})[k] = v;
+      continue;
+    }
     const M = MARKETS[o.market_id]; if (!M) continue;
     const [k, kind] = M; let sd, side, line;
     if (kind === 'match') {
@@ -68,6 +76,8 @@ export function parse(odds) {
     (g[line] ||= {})[side] = v;
   }
   const out = {};
+  const xb = Object.keys(X).map(Number).filter(b => X[b].h && X[b].d && X[b].a).sort((a, b) => (BK_PREF.indexOf(a) + 1 || 99) - (BK_PREF.indexOf(b) + 1 || 99))[0];
+  if (xb != null) out['1x2:t'] = { ...X[xb], bk: xb };
   for (const [key, byBk] of Object.entries(G)) {
     const bks = Object.keys(byBk).map(Number).sort((a, b) => (BK_PREF.indexOf(a) + 1 || 99) - (BK_PREF.indexOf(b) + 1 || 99));
     for (const bk of bks) {
@@ -92,7 +102,7 @@ async function main() {
   } else {
     const f = d => d.toISOString().slice(0, 10), d0 = new Date(), d1 = new Date(Date.now() + DAYS * 864e5);
     fixtures = await apiAll(`/fixtures/between/${f(d0)}/${f(d1)}`, { filters: `fixtureLeagues:${LEAGUES.join(',')}` }, 20);
-    oddsOf = id => apiAll(`/odds/pre-match/fixtures/${id}`, { filters: `markets:${Object.keys(MARKETS).join(',')}` });
+    oddsOf = id => apiAll(`/odds/pre-match/fixtures/${id}`, { filters: `markets:${[M1X2, ...Object.keys(MARKETS)].join(',')}` });
   }
   const now = Date.now();
   fixtures = fixtures.filter(x => x.starting_at_timestamp * 1000 > now);

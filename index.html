@@ -90,6 +90,10 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 #slip .si .x{background:none;border:0;color:var(--text-faint);font-size:18px;cursor:pointer;padding:0}
 #slip .sf{padding:10px 14px;font-size:11.5px;color:var(--text-faint);border-top:1px solid var(--border)}
 #slip .e{padding:18px 14px;font-size:13px;color:var(--text-faint)}
+.tile .tv small.ln.pos{color:var(--accent);font-weight:800}.tile .tv small.ln.neg{color:var(--rose);font-weight:700}
+.x12{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 16px 10px;font:600 12px "IBM Plex Mono",monospace;text-align:center}
+.x12 span{border:1px solid var(--border);border-radius:9px;padding:5px 2px;color:var(--text-dim)}.x12 b{color:#e8c25a;font-weight:700}
+.x12 .pos{border-color:var(--accent)}.x12 .pos em{color:var(--accent)}.x12 .neg em{color:var(--rose)}.x12 em{font-style:normal;font-size:10.5px;margin-left:3px}
 .tile .od{display:block;font:600 11px "IBM Plex Mono",monospace;color:var(--text-dim);margin-top:1px;white-space:nowrap}.tile .od.b365{color:#e8c25a}
 .tlab .b365k{color:#e8c25a}
 </style>
@@ -1095,8 +1099,9 @@ function lineMini(m, k, side, E) {
   const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
   const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${lkey(m.id, k, side)}">${d < 0 ? '−' : '+'}</span>`;
   const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, bk = L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
+  const cls = r >= 1 ? ' pos' : r <= -1 ? ' neg' : '';
   const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(bk)}">@${fmt(odd, 2)}</small>` : '';
-  return `<small class="ln">${lnTxt}</small><small class="vv${r > 0 ? ' pos' : r < 0 ? ' neg' : ''}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
+  return `<small class="ln${cls}">${lnTxt}</small><small class="vv${cls}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
 }
 function lineRes(m, k, side, E) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
@@ -1279,6 +1284,24 @@ function afDom(id) {
   return {name: r.name, country: r.country, league: best[0].league, n, all: r.rows.reduce((s, x) => s + x.matches, 0),
     cards: (best.reduce((s, x) => s + x.yellow + x.red, 0)) / n, fouls: fN ? best.reduce((s, x) => s + x.fouls, 0) / fN : null};
 }
+// 1Χ2 της bet365 κάτω από τις ομάδες, με value από το μοντέλο γκολ (Poisson) μισό-μισό με την εταιρεία
+function x12(m, E) {
+  const X = LINES[lkey(m.id, '1x2', 't')]; if (!X || !X.h) return '';
+  const g = E.goals, pf = (l, n) => { let p = Math.exp(-l), f = 1; for (let i = 1; i <= n; i++) f *= i; return Math.pow(l, n) * Math.exp(-l) / f; };
+  let P = null;
+  if (g && g.h != null && g.a != null) {
+    let h = 0, d = 0, a = 0;
+    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const p = pf(g.h, i) * pf(g.a, j); if (i > j) h += p; else if (i === j) d += p; else a += p; }
+    const s = h + d + a; P = {h: h / s, d: d / s, a: a / s};
+  }
+  const inv = 1 / X.h + 1 / X.d + 1 / X.a, B = {h: 1 / X.h / inv, d: 1 / X.d / inv, a: 1 / X.a / inv};
+  const cell = (k, lab) => {
+    const o = X[k]; if (!o) return '<span>–</span>';
+    const ev = P ? ((1 - MKT_W) * P[k] + MKT_W * B[k]) * o - 1 : null, r = ev == null ? null : Math.round(ev * 100);
+    return `<span class="${r >= 1 ? 'pos' : r <= -1 ? 'neg' : ''}">${lab} <b>${fmt(o, 2)}</b>${r == null ? '' : `<em>${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%</em>`}</span>`;
+  };
+  return `<div class="x12" title="${esc(BKN[X.bk] || 'bet365')}">${cell('h', '1')}${cell('d', 'X')}${cell('a', '2')}</div>`;
+}
 function refLine(m) {
   if (!m.ref) return '<div class="rline">Διαιτητής: <b>δεν έχει οριστεί ακόμα</b> <small>· ελέγχεται κάθε μέρα</small></div>';
   const C = refComp(m.ref.id), A = afDom(m.ref.id), eu = C?.eu, dom = C?.dom;
@@ -1302,7 +1325,7 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${refLine(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${refLine(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
