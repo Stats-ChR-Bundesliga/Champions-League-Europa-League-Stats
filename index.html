@@ -126,6 +126,10 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 details.more{grid-column:1/-1}details.more>summary{cursor:pointer;list-style:none;text-align:center;padding:9px;border:1px dashed var(--border);border-radius:12px;font:700 11.5px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text-dim)}
 details.more>summary::after{content:' ▾'}details.more[open]>summary::after{content:' ▴'}
 details.more .tiles.in{padding:8px 0 0}
+.derby{display:flex;align-items:center;gap:8px;margin:12px 16px 0;padding:6px 12px;border-radius:var(--radius-pill);font:800 11px "IBM Plex Mono",monospace;letter-spacing:.06em;width:max-content;max-width:calc(100% - 32px)}
+.derby span{font:600 12px inherit;font-family:inherit;letter-spacing:0;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.derby.d{background:rgba(255,92,92,.14);color:#ff8a7a;border:1px solid rgba(255,92,92,.45)}
+.derby.r{background:rgba(232,194,90,.13);color:#e8c25a;border:1px solid rgba(232,194,90,.45)}
 </style>
 </head>
 <body>
@@ -1407,6 +1411,56 @@ function refLine(m) {
   const src = dom ? 'εγχώρια από Sportmonks' : A ? `εγχώρια από API-Football ως «${esc(A.name)}, ${esc(A.country)}»` : 'δεν βρέθηκαν εγχώρια ματς';
   return `<div class="rline">Διαιτητής: <span class="rn">${esc(m.ref.name)}</span>${C?.country ? ` <small>(${esc(C.country)})</small>` : ''}<br>${part.join(' · ')}<br><small>${RX?.seasons ? new Set(RX.seasons.filter(x => x.includes('/'))).size || 3 : 3} σεζόν · ${src}</small></div>`;
 }
+// ΝΤΕΡΜΠΙ: [ομάδα, ομάδα, όνομα, 'd' = τοπικό ντέρμπι | 'r' = μεγάλη αντιπαλότητα] — ονόματα όπως στο Sportmonks
+const DERBIES = [
+  // Premier League
+  ['Arsenal', 'Tottenham Hotspur', 'North London Derby', 'd'], ['Liverpool', 'Everton', 'Merseyside Derby', 'd'],
+  ['Manchester City', 'Manchester United', 'Manchester Derby', 'd'], ['Newcastle United', 'Sunderland', 'Tyne–Wear Derby', 'd'],
+  ['Chelsea', 'Fulham', 'West London Derby', 'd'], ['Brentford', 'Fulham', 'West London Derby', 'd'], ['Chelsea', 'Brentford', 'West London Derby', 'd'],
+  ['Crystal Palace', 'Brighton & Hove Albion', 'M23 Derby', 'd'], ['Leeds United', 'Hull City', 'Yorkshire Derby', 'd'],
+  ['Liverpool', 'Manchester United', 'North West Derby', 'r'], ['Leeds United', 'Manchester United', 'Roses Rivalry', 'r'],
+  ['Arsenal', 'Manchester United', 'Μεγάλη αντιπαλότητα', 'r'], ['Liverpool', 'Manchester City', 'Μεγάλη αντιπαλότητα', 'r'],
+  ['Arsenal', 'Chelsea', 'London Derby', 'd'], ['Chelsea', 'Tottenham Hotspur', 'London Derby', 'd'], ['Arsenal', 'Crystal Palace', 'London Derby', 'd'],
+  ['Chelsea', 'Crystal Palace', 'London Derby', 'd'], ['Tottenham Hotspur', 'Crystal Palace', 'London Derby', 'd'], ['Arsenal', 'Fulham', 'London Derby', 'd'],
+  ['Tottenham Hotspur', 'Fulham', 'London Derby', 'd'], ['Arsenal', 'Brentford', 'London Derby', 'd'], ['Tottenham Hotspur', 'Brentford', 'London Derby', 'd'],
+  ['Crystal Palace', 'Fulham', 'London Derby', 'd'], ['Crystal Palace', 'Brentford', 'London Derby', 'd'], ['Aston Villa', 'Coventry City', 'Midlands Derby', 'd'],
+  // La Liga
+  ['Real Madrid', 'FC Barcelona', 'El Clásico', 'r'], ['Real Madrid', 'Atlético de Madrid', 'Derbi madrileño', 'd'],
+  ['Atlético de Madrid', 'Rayo Vallecano', 'Derbi madrileño', 'd'], ['Real Madrid', 'Rayo Vallecano', 'Derbi madrileño', 'd'],
+  ['Real Madrid', 'Getafe', 'Derbi madrileño', 'd'], ['Atlético de Madrid', 'Getafe', 'Derbi madrileño', 'd'], ['Getafe', 'Rayo Vallecano', 'Derbi madrileño', 'd'],
+  ['FC Barcelona', 'Espanyol', 'Derbi barceloní', 'd'], ['Sevilla', 'Real Betis', 'Gran Derbi', 'd'],
+  ['Athletic Club', 'Real Sociedad', 'Derbi vasco', 'd'], ['Athletic Club', 'Deportivo Alavés', 'Derbi vasco', 'd'], ['Real Sociedad', 'Deportivo Alavés', 'Derbi vasco', 'd'],
+  ['Athletic Club', 'Osasuna', 'Derbi del norte', 'd'], ['Real Sociedad', 'Osasuna', 'Derbi del norte', 'd'],
+  ['Valencia', 'Levante', 'Derbi valenciano', 'd'], ['Valencia', 'Villarreal', 'Derbi de la Comunitat', 'd'], ['Villarreal', 'Levante', 'Derbi de la Comunitat', 'd'],
+  ['Valencia', 'Elche', 'Derbi de la Comunitat', 'd'], ['Elche', 'Levante', 'Derbi de la Comunitat', 'd'], ['Elche', 'Villarreal', 'Derbi de la Comunitat', 'd'],
+  ['Celta de Vigo', 'Deportivo A Coruña', 'Derbi gallego', 'd'], ['Málaga', 'Sevilla', 'Derbi andaluz', 'd'], ['Málaga', 'Real Betis', 'Derbi andaluz', 'd'],
+  ['Atlético de Madrid', 'FC Barcelona', 'Μεγάλη αντιπαλότητα', 'r'], ['Real Madrid', 'Athletic Club', 'El Viejo Clásico', 'r'], ['Real Madrid', 'Valencia', 'Μεγάλη αντιπαλότητα', 'r'],
+  // Serie A
+  ['Inter', 'AC Milan', 'Derby della Madonnina', 'd'], ['Roma', 'Lazio', 'Derby della Capitale', 'd'], ['Juventus', 'Torino', 'Derby della Mole', 'd'],
+  ['Inter', 'Juventus', "Derby d'Italia", 'r'], ['AC Milan', 'Juventus', 'Μεγάλη αντιπαλότητα', 'r'], ['Napoli', 'Juventus', 'Μεγάλη αντιπαλότητα', 'r'],
+  ['Fiorentina', 'Juventus', 'Μεγάλη αντιπαλότητα', 'r'], ['Napoli', 'Roma', 'Derby del Sole', 'r'], ['Fiorentina', 'Bologna', "Derby dell'Appennino", 'd'],
+  ['Bologna', 'Parma', "Derby dell'Emilia", 'd'], ['Bologna', 'Sassuolo', "Derby dell'Emilia", 'd'], ['Parma', 'Sassuolo', "Derby dell'Emilia", 'd'],
+  ['Como', 'Monza', 'Derby lombardo', 'd'], ['Atalanta', 'Inter', 'Derby lombardo', 'd'], ['Atalanta', 'AC Milan', 'Derby lombardo', 'd'],
+  ['Monza', 'AC Milan', 'Derby lombardo', 'd'], ['Monza', 'Inter', 'Derby lombardo', 'd'], ['Como', 'Inter', 'Derby lombardo', 'd'], ['Como', 'AC Milan', 'Derby lombardo', 'd'],
+  ['Atalanta', 'Como', 'Derby lombardo', 'd'], ['Atalanta', 'Monza', 'Derby lombardo', 'd'], ['Udinese', 'Venezia', 'Derby del Triveneto', 'd'],
+  ['Lazio', 'Frosinone', 'Derby del Lazio', 'd'], ['Roma', 'Frosinone', 'Derby del Lazio', 'd'], ['Inter', 'Napoli', 'Μεγάλη αντιπαλότητα', 'r'],
+  // Bundesliga
+  ['Borussia Dortmund', 'Schalke 04', 'Revierderby', 'd'], ['FC Bayern München', 'Borussia Dortmund', 'Der Klassiker', 'r'],
+  ['Hamburger SV', 'Werder Bremen', 'Nordderby', 'd'], ['FC Köln', 'Borussia Mönchengladbach', 'Rheinderby', 'd'], ['FC Köln', 'Bayer 04 Leverkusen', 'Rheinderby', 'd'],
+  ['Borussia Mönchengladbach', 'Bayer 04 Leverkusen', 'Rheinderby', 'd'], ['Eintracht Frankfurt', 'FSV Mainz 05', 'Rhein-Main-Derby', 'd'],
+  ['VfB Stuttgart', 'SC Freiburg', 'Baden-Württemberg-Derby', 'd'], ['VfB Stuttgart', 'TSG Hoffenheim', 'Baden-Württemberg-Derby', 'd'], ['SC Freiburg', 'TSG Hoffenheim', 'Baden-Derby', 'd'],
+  ['FC Bayern München', 'FC Augsburg', 'Bayern-Derby', 'd'], ['Borussia Dortmund', 'Borussia Mönchengladbach', 'Borussen-Duell', 'r'], ['Schalke 04', 'Borussia Mönchengladbach', 'Μεγάλη αντιπαλότητα', 'r'],
+  ['FC Bayern München', 'Bayer 04 Leverkusen', 'Μεγάλη αντιπαλότητα', 'r'], ['RB Leipzig', 'FC Union Berlin', 'Ost-Derby', 'd'],
+  // Super League
+  ['Olympiacos F.C.', 'Panathinaikos', 'Ντέρμπι των αιωνίων', 'd'], ['Olympiacos F.C.', 'AEK Athens', 'Μεγάλο ντέρμπι Αθήνας', 'd'], ['Panathinaikos', 'AEK Athens', 'Μεγάλο ντέρμπι Αθήνας', 'd'],
+  ['PAOK', 'Aris', 'Ντέρμπι Θεσσαλονίκης', 'd'], ['PAOK', 'Iraklis 1908 FC', 'Ντέρμπι Θεσσαλονίκης', 'd'], ['Aris', 'Iraklis 1908 FC', 'Ντέρμπι Θεσσαλονίκης', 'd'],
+  ['PAOK', 'Olympiacos F.C.', 'Ντέρμπι κορυφής', 'r'], ['PAOK', 'Panathinaikos', 'Ντέρμπι κορυφής', 'r'], ['PAOK', 'AEK Athens', 'Ντέρμπι κορυφής', 'r'],
+  ['Aris', 'Olympiacos F.C.', 'Μεγάλη αντιπαλότητα', 'r'], ['Aris', 'Panathinaikos', 'Μεγάλη αντιπαλότητα', 'r'], ['Aris', 'AEK Athens', 'Μεγάλη αντιπαλότητα', 'r'],
+  ['Atromitos', 'Kifisia', 'Τοπικό ντέρμπι Αθήνας', 'd'],
+];
+const DERBY = new Map(DERBIES.map(([a, b, n, t]) => [[a, b].sort().join('|'), {n, t}]));
+const derbyOf = m => DERBY.get([team(m.h).name, team(m.a).name].sort().join('|')) || null;
+const derbyTag = m => { const D = derbyOf(m); return D ? `<div class="derby ${D.t}">${D.t === 'd' ? '🔥 DERBY' : '⚔️ ΜΕΓΑΛΗ ΑΝΤΙΠΑΛΟΤΗΤΑ'}<span>${esc(D.n)}</span></div>` : ''; };
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
   const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
@@ -1418,7 +1472,7 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}"><div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}">${derbyTag(m)}<div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
@@ -1540,6 +1594,7 @@ function vbRender() {
     if (r.o >= 2.6) w.push('ακραία γραμμή');
     if (REF_STATS.has(r.k) && !r.ref) w.push('χωρίς διαιτητή');
     if (r.pb != null && Math.abs(r.pm - r.pb) >= 0.25) w.push('μεγάλη διαφωνία με την εταιρεία');
+    const Dz = VB.ctxR[r.c] ? withCtx(VB.ctxR[r.c], () => derbyOf(r.m)) : null; if (Dz) w.push(Dz.t === 'd' ? 'derby · ' + Dz.n : 'αντιπαλότητα · ' + Dz.n);
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} data-key="${skey(r)}" aria-expanded="${VB.open === skey(r)}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
       <div><div class="mk">${esc(TILE[r.k] || r.k)} <em>· ${esc(r.who)}</em></div>
