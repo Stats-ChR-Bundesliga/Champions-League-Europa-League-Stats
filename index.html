@@ -1552,13 +1552,19 @@ function vbRender() {
   let head = `${R.length} bets`, cat = '';
   if (pastDay) {
     // ανά κατηγορία (stat) και ανά Over / Under
-    const grp = (keyf, label) => {
+    const grp = (keyf, label, list = R) => {
       const G = {};
-      for (const r of R) { const g = G[keyf(r)] ||= {w: 0, l: 0, p: 0, wait: 0, pl: 0}; if (!r.out) g.wait++; else if (r.out === 'W') { g.w++; g.pl += r.o - 1; } else if (r.out === 'L') { g.l++; g.pl -= 1; } else g.p++; }
+      for (const r of list) { const g = G[keyf(r)] ||= {w: 0, l: 0, p: 0, wait: 0, pl: 0}; if (!r.out) g.wait++; else if (r.out === 'W') { g.w++; g.pl += r.o - 1; } else if (r.out === 'L') { g.l++; g.pl -= 1; } else g.p++; }
       return Object.entries(G).sort((a, b) => b[1].pl - a[1].pl).map(([k, g]) => { const n = g.w + g.l + g.p;
         return `<tr><td class="t">${esc(label(k))}</td><td class="num">${g.w}</td><td class="num">${g.l}</td><td class="num">${g.p + g.wait ? `${g.p ? g.p + '↩️' : ''}${g.wait ? ' ' + g.wait + '⏳' : ''}` : '–'}</td><td class="num">${n ? Math.round(100 * g.w / (g.w + g.l || 1)) + '%' : '–'}</td><td class="num ${g.pl > 0 ? 'up' : g.pl < 0 ? 'dn' : ''}">${n ? (g.pl >= 0 ? '+' : '−') + fmt(Math.abs(g.pl), 2) : '–'}</td><td class="num ${g.pl > 0 ? 'up' : g.pl < 0 ? 'dn' : ''}">${n ? sg(g.pl / n) : '–'}</td></tr>`; }).join('');
     };
-    cat = `<div class="box scroll vbcat"><table><thead><tr><th class="t">Κατηγορία</th><th>✅</th><th>❌</th><th>Άλλα</th><th>Επιτ.</th><th>Μονάδες</th><th>ROI</th></tr></thead><tbody>${grp(r => r.k, k => TILE[k] || k)}<tr class="sep"><td colspan="7"></td></tr>${grp(r => r.s, s => s === 'O' ? 'Over' : 'Under')}</tbody></table></div>`;
+    // προειδοποιήσεις: ένα bet μπορεί να έχει και τις δύο — τότε μετράει και στις δύο γραμμές
+    const WX = r => r.o >= 2.6, WD = r => r.pb != null && Math.abs(r.pm - r.pb) >= 0.25;
+    const grpW = () => {
+      const lab = {x: 'ακραία γραμμή ⚠️', d: 'μεγάλη διαφωνία ⚠️', ok: 'χωρίς προειδοποίηση'};
+      return [['x', WX], ['d', WD], ['ok', r => !WX(r) && !WD(r)]].map(([key, f]) => { const sub = R.filter(f); return sub.length ? grp(() => key, k => lab[k], sub) : ''; }).join('');
+    };
+    cat = `<div class="box scroll vbcat"><table><thead><tr><th class="t">Κατηγορία</th><th>✅</th><th>❌</th><th>Άλλα</th><th>Επιτ.</th><th>Μονάδες</th><th>ROI</th></tr></thead><tbody>${grp(r => r.k, k => TILE[k] || k)}<tr class="sep"><td colspan="7"></td></tr>${grp(r => r.s, s => s === 'O' ? 'Over' : 'Under')}<tr class="sep"><td colspan="7"></td></tr>${grpW()}</tbody></table></div>`;
     const F = R.filter(r => r.out), w = F.filter(r => r.out === 'W').length, l = F.filter(r => r.out === 'L').length, pl = F.reduce((t, r) => t + (r.out === 'W' ? r.o - 1 : r.out === 'L' ? -1 : 0), 0);
     head = `${R.length} bets · ${w} ✅ ${l} ❌${R.length - F.length ? ` · ${R.length - F.length} σε αναμονή` : ''}${F.length ? ` · ${pl >= 0 ? '+' : '−'}${fmt(Math.abs(pl), 2)} μονάδες (ROI ${sg(pl / F.length)})` : ''}`;
   }
