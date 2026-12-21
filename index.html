@@ -396,11 +396,11 @@ table.dt td.t{white-space:normal}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATS = [
-  ['goals','Goals'],['assists','Assists'],['shots','Shots'],['sot','Shots on target'],['corners','Corners'],['tackles','Tackles'],
+  ['goals','Goals'],['assists','Assists'],['shots','Shots'],['sot','Shots on target'],['saves','Saves'],['corners','Corners'],['tackles','Tackles'],
   ['goalKicks','Goal kicks'],['freeKicks','Free kicks'],['throwIns','Throw-ins'],['fouls','Fouls'],['offsides','Offsides'],
   ['passes','Passes'],['passesOk','Accurate passes'],['yellow','Yellow cards'],['red','Red cards'],['cards','Cards']];
 const AGG = [...STATS, ['possession', 'Possession %'], ['dangerous'], ['shotsIn'], ['attacks']];
-const MARKETS = {goals:['Goals',[0.5,1.5,2.5,3.5,4.5]],corners:['Corners',[7.5,8.5,9.5,10.5,11.5]],cards:['Cards',[2.5,3.5,4.5,5.5,6.5]],sot:['Shots on target',[6.5,7.5,8.5,9.5,10.5]],shots:['Shots',[20.5,22.5,24.5,26.5,28.5]],fouls:['Fouls',[20.5,22.5,24.5,26.5]],offsides:['Offsides',[2.5,3.5,4.5]]};
+const MARKETS = {goals:['Goals',[0.5,1.5,2.5,3.5,4.5]],corners:['Corners',[7.5,8.5,9.5,10.5,11.5]],cards:['Cards',[2.5,3.5,4.5,5.5,6.5]],sot:['Shots on target',[6.5,7.5,8.5,9.5,10.5]],shots:['Shots',[20.5,22.5,24.5,26.5,28.5]],fouls:['Fouls',[20.5,22.5,24.5,26.5]],offsides:['Offsides',[2.5,3.5,4.5]],saves:['Saves',[4.5,5.5,6.5,7.5,8.5]]};
 let D, T, done = [], up = [];
 const ZERO = new Set(['yellow','red','yellowRed','penalties','assists','offsides','saves','blocked']);
 const st = {tMode:'avg', tSide:'for', tVenue:'all', mMarket:'goals', mVenue:'all', sort:{}};
@@ -634,7 +634,7 @@ function renderMatches() {
 // Στατιστικά ομάδας: 50% ό,τι κάνει η ομάδα + 50% ό,τι δέχεται ο αντίπαλος.
 // Κάρτες & φάουλ (σύνολο αγώνα): 1/3 διαιτητής (όλες οι σεζόν) + 1/3 αγώνες γηπεδούχου + 1/3 αγώνες φιλοξενούμενου,
 // και μοιράζονται στις ομάδες με την αναλογία της πρώτης μεθόδου.
-const EST = [['possession','Possession %',0],['goals','Goals',2],['shots','Shots',2],['sot','Shots on target',2],['corners','Corners',2],['cards','Cards',2],['fouls','Fouls',2],
+const EST = [['possession','Possession %',0],['goals','Goals',2],['shots','Shots',2],['sot','Shots on target',2],['saves','Goalkeeper saves',2],['corners','Corners',2],['cards','Cards',2],['fouls','Fouls',2],
   ['offsides','Offsides',2],['tackles','Tackles',2],['throwIns','Throw-ins',2],['goalKicks','Goal kicks',2],['freeKicks','Free kicks',2],['passesOk','Accurate passes',0]];
 const REF_STATS = new Set(['cards','fouls']);
 const mean = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
@@ -845,15 +845,15 @@ function uclModel(m, k) {
   return {v2: true, ucl: true, ko: isKO(m), leg, L, h: {exp: L.h * hA.r * aD.r * fh, att: hA, def: hD, gs: fh}, a: {exp: L.a * aA.r * hD.r * fa, att: aA, def: aD, gs: fa}};
 }
 // εγχώρια: μετρημένη σε 5 πρωταθλήματα (κάρτες ≈ Poisson)
-const VARF_DOM = {shots: 1.75, sot: 1.15, corners: 1.5, goalKicks: 1.4, throwIns: 1.45, freeKicks: 1.15, fouls: 1.15, cards: 1, tackles: 1.45, offsides: 1.2};
+const VARF_DOM = {shots: 1.75, sot: 1.15, saves: 1.2, corners: 1.5, goalKicks: 1.4, throwIns: 1.45, freeKicks: 1.15, fouls: 1.15, cards: 1, tackles: 1.45, offsides: 1.2};
 const varf = k => (DOMESTIC.has(comp) ? VARF_DOM : VARF)[k];
 // σύνολο αγώνα στα πρωταθλήματα (μετρημένο 2024-26, 5 λίγκες): η διασπορά του αθροίσματος διαφέρει από της ομάδας
-const VARF_DOM_T = {shots: 1.3, sot: 1.05, corners: 1.15, goalKicks: 1.05, throwIns: 1.6, freeKicks: 1.8, fouls: 1.15, cards: 1.15, tackles: 1.6, offsides: 1.2};
+const VARF_DOM_T = {shots: 1.3, sot: 1.05, saves: 1.0, corners: 1.15, goalKicks: 1.05, throwIns: 1.6, freeKicks: 1.8, fouls: 1.15, cards: 1.15, tackles: 1.6, offsides: 1.2};
 // ΕΥΣΤΟΧΕΣ ΠΑΣΕΣ: διακύμανση ≈ VF × μ, μετρημένη στα ματς 2025-27 (ανά ομάδα / σύνολο αγώνα).
 // Οι δύο ομάδες κινούνται αντίθετα (κατοχή), γι' αυτό το σύνολο έχει μικρότερη διασπορά από το άθροισμα.
 const PASSVF = {dom: {team: 19, t: 10}, eu: {team: 30, t: 22}};
 const passVf = side => (DOMESTIC.has(comp) ? PASSVF.dom : PASSVF.eu)[side === 't' ? 't' : 'team'];
-const VARF = {shots: 1.9, sot: 1.3, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6, freeKicks: 1.35};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
+const VARF = {shots: 1.9, sot: 1.3, saves: 1.2, goalKicks: 1.4, throwIns: 1.5, tackles: 1.6, offsides: 1.4, cards: 1.25, fouls: 1.25, corners: 1.6, freeKicks: 1.35};   // διακύμανση ≈ VARF × μ (ελεγμένο στα ματς του Champions)
 // ΚΑΡΤΕΣ & ΦΑΟΥΛ (backtest 594 ευρωπαϊκά ματς, Champions + Europa):
 // σύνολο = (1−w) × ομάδες + w × (μ.ο. διοργάνωσης × αυστηρότητα διαιτητή) · κάρτες × κρισιμότητα
 // αυστηρότητα = (Σ λόγων των ευρωπαϊκών ματς του + K) / (ματς + K), λόγος = σύνολο ματς ÷ μ.ο. της διοργάνωσης εκείνη τη σεζόν
@@ -1194,7 +1194,7 @@ function lineRes(m, k, side, E) {
 function charts(m, k, E, side = 'h') {
   const [, l, d] = EST.find(x => x[0] === k), e = E[k], L = l.toLowerCase();
   const [fw, ag] = {possession: ['κατοχή της (%)', 'κατοχή των αντιπάλων της (%)'], goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
-    corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει'], passesOk: ['εύστοχες πάσες που κάνει', 'εύστοχες πάσες των αντιπάλων της']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
+    corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], saves: ['αποκρούσεις του τερματοφύλακά της', 'αποκρούσεις του τερματοφύλακα των αντιπάλων'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει'], passesOk: ['εύστοχες πάσες που κάνει', 'εύστοχες πάσες των αντιπάλων της']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const bk = LINES[lkey(m.id, k, side)]?.line ?? null;
   const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk), bk)}${bars(def, k, line, d, true, `· ${ag}`, ven(def), bk)}</div>`;
@@ -1293,7 +1293,7 @@ const estHead = (th, ta) => `<div class="eh"></div><div class="eh">${esc(th.shor
 // ΚΑΡΤΑ ΑΓΩΝΑ: κλειστή με κουτάκια ανά στατιστικό, ανοίγει όποιο πατήσεις
 const OPEN = {};
 const TILE = {possession: 'POSSESSION', goals: 'GOALS', shots: 'SHOTS', sot: 'SHOTS ON TARGET', corners: 'CORNERS', cards: 'CARDS', fouls: 'FOULS',
-  offsides: 'OFFSIDES', tackles: 'TACKLES', throwIns: 'THROW-INS', goalKicks: 'GOAL KICKS', freeKicks: 'FREE KICKS', passesOk: 'ACCURATE PASSES'};
+  offsides: 'OFFSIDES', tackles: 'TACKLES', saves: 'GK SAVES', throwIns: 'THROW-INS', goalKicks: 'GOAL KICKS', freeKicks: 'FREE KICKS', passesOk: 'ACCURATE PASSES'};
 function discPanel(m) {
   const th = team(m.h), ta = team(m.a);
   const H = side(m.h, VEN === 'split' ? 'home' : ''), A = side(m.a, VEN === 'split' ? 'away' : '');
