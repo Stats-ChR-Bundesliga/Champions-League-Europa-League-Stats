@@ -34,7 +34,7 @@ const STAT_TYPES = {
 const FINISHED = new Set(['FT', 'AET', 'FT_PEN', 'AWARDED']);
 // Γεγονότα αγώνα που κρατάμε: γκολ, αυτογκόλ, πέναλτι, κόκκινη, 2η κίτρινη
 const EVENT_TYPES = { 14: 'g', 15: 'og', 16: 'p', 20: 'r', 21: 'yr' };
-const DATA_VERSION = 3; // 2 = γεγονότα, 3 = επιθέσεις / επικίνδυνες επιθέσεις / σουτ εντός-εκτός περιοχής. Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
+const DATA_VERSION = 4; // 4 = λεπτό πρώτης κάρτας ανά ομάδα (fc) · 2 = γεγονότα, 3 = επιθέσεις / επικίνδυνες επιθέσεις / σουτ εντός-εκτός περιοχής. Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
 
 if (!TOKEN && !MOCK_DIR) {
   console.error('Λείπει το SPORTMONKS_TOKEN. Βάλ\' το στο GitHub: Settings → Secrets and variables → Actions.');
@@ -129,6 +129,15 @@ function normalizeFixture(fx, teams) {
       if (r && t !== 'r' && t !== 'yr') { const now = [+r[1], +r[2]]; if (now[0] > prev[0]) side = 0; else if (now[1] > prev[1]) side = 1; prev = now; }
       return [e.minute ?? null, e.extra_minute ?? null, t, side, e.player_name || ''];
     });
+  // λεπτό πρώτης κάρτας κάθε ομάδας (κίτρινη, κόκκινη ή 2η κίτρινη) · null = καμία κάρτα
+  if (FINISHED.has(state)) {
+    m.fc = [null, null];
+    for (const e of fx.events || []) {
+      if (![19, 20, 21].includes(e.type_id) || e.minute == null) continue;
+      const sd = e.participant_id === home.id ? 0 : 1;
+      if (m.fc[sd] == null || e.minute < m.fc[sd]) m.fc[sd] = e.minute;
+    }
+  }
   for (const st of fx.statistics || []) {
     const key = STAT_TYPES[st.type_id];
     if (!key) continue;

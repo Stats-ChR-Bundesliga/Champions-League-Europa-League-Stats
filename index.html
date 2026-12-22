@@ -130,6 +130,9 @@ details.more .tiles.in{padding:8px 0 0}
 .derby span{font:600 12px inherit;font-family:inherit;letter-spacing:0;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .derby.d{background:rgba(255,92,92,.14);color:#ff8a7a;border:1px solid rgba(255,92,92,.45)}
 .derby.r{background:rgba(232,194,90,.13);color:#e8c25a;border:1px solid rgba(232,194,90,.45)}
+.ctime{margin:0 16px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:12.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px}
+.ctime .cth{font:800 11px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text)}.ctime .cth em{font-style:normal;font-weight:600;color:var(--text-dim);margin-left:6px;letter-spacing:0}.ctime .cth em b{color:#e8c25a}
+.ctime b{color:var(--text)}.ctime .lgv{font-size:11px;color:var(--text-faint)}
 </style>
 </head>
 <body>
@@ -1399,6 +1402,32 @@ function x12(m, E) {
   };
   return `<div class="x12" title="${esc(BKN[X.bk] || 'bet365')}">${cell('h', '1')}${cell('d', 'X')}${cell('a', '2')}</div>`;
 }
+// ΛΕΠΤΟ ΠΡΩΤΗΣ ΚΑΡΤΑΣ (m.fc = [γηπεδούχος, φιλοξενούμενος], null = καμία) · CUT = «πριν το 26:00»
+const FC_CUT = 26;
+const fcFirst = m => { const f = m.fc; if (!f) return undefined; const v = f.filter(x => x != null); return v.length ? Math.min(...v) : null; };
+function fcSum(list) {   // λίστα από λεπτά (null = καμία κάρτα)
+  const n = list.length; if (!n) return null;
+  const has = list.filter(x => x != null), early = list.filter(x => x != null && x <= FC_CUT).length;
+  return {n, early, p: early / n, avg: has.length ? has.reduce((a, b) => a + b, 0) / has.length : null};
+}
+function cardTiming(m) {
+  const prev = POOL.filter(x => x.done && x.fc && x.comp === m.comp && x.date < m.date - 3 * 3600e3 && x.id !== m.id);
+  if (prev.length < 30) return '';
+  const lg = fcSum(prev.map(fcFirst));
+  const H = prev.filter(x => x.h === m.h), A = prev.filter(x => x.a === m.a);
+  const own = (L, sd) => fcSum(L.map(x => x.fc[sd])), mt = L => fcSum(L.map(fcFirst));
+  const R = m.ref ? mt(prev.filter(x => x.ref?.id === m.ref.id)) : null;
+  const hO = own(H, 0), aO = own(A, 1), hM = mt(H), aM = mt(A);
+  // εκτίμηση «κάρτα πριν το 26'»: μέσος όρος ομάδων + διαιτητή, με εξομάλυνση προς το πρωτάθλημα (K = 10 ματς)
+  const sh = S => S ? (S.early + 10 * lg.p) / (S.n + 10) : lg.p;
+  const parts = [sh(hM), sh(aM)].concat(R ? [sh(R)] : []), est = parts.reduce((a, b) => a + b, 0) / parts.length;
+  const pc = x => Math.round(100 * x) + '%', mn = x => x == null ? '–' : Math.round(x) + "'";
+  const tm = (t, o, M, lab) => `<span><b>${esc(team(t).short)}</b> <small>${lab}</small> 1η κάρτα της μ.ο. <b>${mn(o?.avg)}</b> · δική της πριν ${FC_CUT}': ${o ? pc(o.p) : '–'} · ματς με κάρτα πριν ${FC_CUT}': ${M ? pc(M.p) : '–'} <small>(${M ? M.n : 0} αγ.)</small></span>`;
+  return `<div class="ctime"><div class="cth">⏱ ΠΡΩΤΗ ΚΑΡΤΑ <em>κάρτα πριν το ${FC_CUT}:00 ≈ <b>${pc(est)}</b></em></div>
+    ${tm(m.h, hO, hM, 'εντός')}${tm(m.a, aO, aM, 'εκτός')}
+    ${R ? `<span><b>Διαιτητής</b> κάρτα πριν ${FC_CUT}': ${pc(R.p)} <small>(${R.early}/${R.n})</small> · 1η κάρτα μ.ο. <b>${mn(R.avg)}</b></span>` : ''}
+    <span class="lgv">Πρωτάθλημα: ${pc(lg.p)} · 1η κάρτα μ.ο. ${mn(lg.avg)}</span></div>`;
+}
 function refLine(m) {
   if (!m.ref) return '<div class="rline">Διαιτητής: <b>δεν έχει οριστεί ακόμα</b> <small>· ελέγχεται κάθε μέρα</small></div>';
   const C = refComp(m.ref.id), A = afDom(m.ref.id), eu = C?.eu, dom = C?.dom;
@@ -1472,7 +1501,7 @@ function cardHTML(m) {
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}">${derbyTag(m)}<div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}">${derbyTag(m)}<div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${cardTiming(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
