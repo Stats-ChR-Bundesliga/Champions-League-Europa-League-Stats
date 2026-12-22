@@ -1,0 +1,30 @@
+name: Δοκιμή λεπτών καρτών
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/probes/first-card.mjs'
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+        run: node scripts/probes/first-card.mjs
+      - run: |
+          git config user.name "ucl-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/probe-cards.json
+          git diff --cached --quiet || git commit -m "Δοκιμή λεπτών καρτών"
+          git pull --rebase
+          git push
