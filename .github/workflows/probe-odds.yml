@@ -30,12 +30,13 @@ jobs:
       - name: Λήψη γραμμών
         env:
           SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+          DEBUG_FX: '19763813'
         run: node scripts/fetch-odds.mjs
       - name: Αποθήκευση στο repo
         run: |
           git config user.name "ucl-stats-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/lines.json
+          git add data/lines.json data/odds-debug.json
           git diff --cached --quiet || git commit -m "Γραμμές εταιρειών $(date -u +'%F %H:%M')"
           git pull --rebase
           git push

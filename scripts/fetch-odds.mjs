@@ -55,6 +55,11 @@ const half = x => x != null && Math.abs(x * 2 % 2) === 1;   // μόνο γραμ
 export function parse(odds) {
   const G = {};   // 'k:sd' -> bookmaker -> line -> {o,u}
   const X = {};   // 1Χ2: bookmaker -> {h,d,a}
+  // παλιές γραμμές: το feed κρατά και γραμμές που η εταιρεία έχει ήδη αλλάξει → κρατάμε μόνο τις ενεργές και τις πιο πρόσφατες
+  const upd = o => Date.parse(String(o.latest_bookmaker_update || o.updated_at || '').replace(' ', 'T') + (/[zZ+]/.test(String(o.latest_bookmaker_update || '')) ? '' : 'Z')) || 0;
+  const last = {};   // market:bookmaker -> πιο πρόσφατη ενημέρωση
+  for (const o of odds) { const k = o.market_id + ':' + o.bookmaker_id; last[k] = Math.max(last[k] || 0, upd(o)); }
+  odds = odds.filter(o => !o.stopped && !o.suspended && (!last[o.market_id + ':' + o.bookmaker_id] || upd(o) >= last[o.market_id + ':' + o.bookmaker_id] - 2 * 3600e3));
   for (const o of odds) {
     if (o.market_id === M1X2) {
       const l = String(o.label || o.name || '').toLowerCase(), k = l === '1' || l === 'home' ? 'h' : l === 'x' || l === 'draw' ? 'd' : l === '2' || l === 'away' ? 'a' : null, v = num(o.value);
@@ -107,9 +112,10 @@ async function main() {
   const now = Date.now();
   fixtures = fixtures.filter(x => x.starting_at_timestamp * 1000 > now);
   let L = {}; try { L = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
-  let add = 0, upd = 0, kept = 0, nofx = 0;
+  let add = 0, upd = 0, kept = 0, nofx = 0; const dbg = {};
   for (const x of fixtures) {
     let odds; try { odds = await oddsOf(x.id); } catch (e) { console.log('  ✗', x.name, e.message); continue; }
+    if (process.env.DEBUG_FX && String(x.id) === process.env.DEBUG_FX) dbg[x.id] = odds.filter(o => [292, 285].includes(o.market_id) && o.bookmaker_id === 2);
     const P = parse(odds);
     if (!Object.keys(P).length) { nofx++; continue; }
     for (const [ks, o] of Object.entries(P)) {
@@ -122,6 +128,7 @@ async function main() {
   // σβήνει αυτόματες γραμμές παλαιότερες από 14 μέρες
   for (const [k, v] of Object.entries(L)) if (v.src === 'auto' && v.t < now - 14 * 864e5) delete L[k];
   await writeFile(OUT, JSON.stringify(L));
+  if (process.env.DEBUG_FX) await writeFile('data/odds-debug.json', JSON.stringify(dbg, null, 1));
   console.log(`Αγώνες: ${fixtures.length} · χωρίς odds: ${nofx} · νέες γραμμές: ${add} · ενημερώσεις: ${upd} · χειροκίνητες που κρατήθηκαν: ${kept} · κλήσεις API: ${calls}`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) await main();
