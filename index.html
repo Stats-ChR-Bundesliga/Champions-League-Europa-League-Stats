@@ -133,6 +133,8 @@ details.more .tiles.in{padding:8px 0 0}
 .ctime{margin:0 16px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:12.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px}
 .ctime .cth{font:800 11px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--text)}.ctime .cth em{font-style:normal;font-weight:600;color:var(--text-dim);margin-left:6px;letter-spacing:0}.ctime .cth em b{color:#e8c25a}
 .ctime b{color:var(--text)}.ctime .lgv{font-size:11px;color:var(--text-faint)}
+.tile.fct .tv b{font-size:16px}.tile.fct .fcw{display:block;font-size:11px;color:var(--text-faint);margin-top:8px}
+.tile.fct small.ln{display:block;font-size:10px;color:var(--text-faint)}.blk .ctime{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -1350,15 +1352,16 @@ function tileHTML(m, E, k, open) {
   return `<button type="button" class="tile${full ? ' on' : ''}${REF_STATS.has(k) ? ' ref' : ''}" data-t="${k}" aria-expanded="${full}"><span class="tk">${TILE[k]}</span><span class="tv">${body}</span>${best}</button>`;
 }
 // «Τα καλύτερα του αγώνα»: τα 3 μεγαλύτερα value (+5% και πάνω) από όλα τα markets και το 1Χ2
-const MORE_STATS = new Set(['possession', 'goalKicks', 'freeKicks', 'passesOk']);
+const MORE_STATS = new Set(['possession', 'offsides', 'freeKicks', 'passesOk']);
 function topBets(m, E) {
   const L = [];
   for (const [k] of EST) if (k !== 'possession') for (const sd of ['h', 't', 'a']) { const b = lineBest(m, k, sd, E); if (b && b.r >= 5) L.push(b); }
   const X = LINES[lkey(m.id, '1x2', 't')], x12v = x12vals(m, E);
   if (X && x12v) for (const [k, lab] of [['h', '1'], ['d', 'X'], ['a', '2']]) if (x12v[k] != null && x12v[k] >= 5) L.push({x: lab, odd: X[k], r: x12v[k]});
+  const FB = fcBet(m); if (FB && FB.r >= 5) L.push({fc: FB, r: FB.r});
   L.sort((a, b) => b.r - a.r);
   if (!L.length) return '<div class="topv none">Κανένα value +5% σε αυτόν τον αγώνα</div>';
-  return `<div class="topv"><span class="tvl">ΤΑ ΚΑΛΥΤΕΡΑ</span>${L.slice(0, 3).map(b => b.x
+  return `<div class="topv"><span class="tvl">ΤΑ ΚΑΛΥΤΕΡΑ</span>${L.slice(0, 3).map(b => b.fc ? `<button type="button" class="tch" data-tt="fcard">1η ΚΑΡΤΑ ${b.fc.s === 'Y' ? 'ΝΑΙ' : 'ΟΧΙ'} πριν ${b.fc.L.line}' @${fmt(b.fc.odd, 2)} <em>+${b.r}%</em></button>` : b.x
     ? `<span class="tch">1Χ2 <b>${b.x}</b> <span class="b365">@${fmt(b.odd, 2)}</span> <em>+${b.r}%</em></span>`
     : `<button type="button" class="tch" data-tt="${b.k}">${esc(TILE[b.k])} ${betTxt(m, b)} <em>+${b.r}%</em></button>`).join('')}</div>`;
 }
@@ -1405,33 +1408,58 @@ function x12(m, E) {
 // ΛΕΠΤΟ ΠΡΩΤΗΣ ΚΑΡΤΑΣ (m.fc = [γηπεδούχος, φιλοξενούμενος], null = καμία) · CUT = «πριν το 26:00»
 const FC_CUT = 26;
 const fcFirst = m => { const f = m.fc; if (!f) return undefined; const v = f.filter(x => x != null); return v.length ? Math.min(...v) : null; };
-function fcSum(list) {   // λίστα από λεπτά (null = καμία κάρτα)
+function fcSum(list, cut = FC_CUT) {   // λίστα από λεπτά (null = καμία κάρτα)
   const n = list.length; if (!n) return null;
-  const has = list.filter(x => x != null), early = list.filter(x => x != null && x <= FC_CUT).length;
+  const has = list.filter(x => x != null), early = list.filter(x => x != null && x <= cut).length;
   return {n, early, p: early / n, avg: has.length ? has.reduce((a, b) => a + b, 0) / has.length : null};
 }
-function cardTiming(m) {
-  // μόνο αγώνες όπου το fc συμφωνεί με τις κάρτες του αγώνα (αλλιώς λείπουν τα events των κίτρινων)
+// δεδομένα πρώτης κάρτας για έναν αγώνα · null αν τα δεδομένα δεν είναι πλήρη
+const FCC = {};
+function fcData(m) {
+  const key = m.id + ':' + POOL.length; if (key in FCC) return FCC[key];
   const cardsOf = (x, sd) => (x.s?.yellow?.[sd] || 0) + (x.s?.red?.[sd] || 0);
   const okFc = x => x.fc && [0, 1].every(sd => (cardsOf(x, sd) === 0) === (x.fc[sd] == null));
   const all = POOL.filter(x => x.done && x.fc && x.comp === m.comp && x.date < m.date - 3 * 3600e3 && x.id !== m.id);
   const withCards = all.filter(x => cardsOf(x, 0) + cardsOf(x, 1) > 0);
-  if (!withCards.length || withCards.filter(okFc).length / withCards.length < 0.8) return '';   // τα δεδομένα δεν έχουν ακόμα τις κίτρινες
-  const prev = all.filter(okFc);
-  if (prev.length < 30) return '';
-  const lg = fcSum(prev.map(fcFirst));
-  const H = prev.filter(x => x.h === m.h), A = prev.filter(x => x.a === m.a);
-  const own = (L, sd) => fcSum(L.map(x => x.fc[sd])), mt = L => fcSum(L.map(fcFirst));
-  const R = m.ref ? mt(prev.filter(x => x.ref?.id === m.ref.id)) : null;
-  const hO = own(H, 0), aO = own(A, 1), hM = mt(H), aM = mt(A);
-  // εκτίμηση «κάρτα πριν το 26'»: μέσος όρος ομάδων + διαιτητή, με εξομάλυνση προς το πρωτάθλημα (K = 10 ματς)
-  const sh = S => S ? (S.early + 10 * lg.p) / (S.n + 10) : lg.p;
-  const parts = [sh(hM), sh(aM)].concat(R ? [sh(R)] : []), est = parts.reduce((a, b) => a + b, 0) / parts.length;
+  if (!withCards.length || withCards.filter(okFc).length / withCards.length < 0.8) return (FCC[key] = null);   // λείπουν ακόμα οι κίτρινες
+  const prev = all.filter(okFc); if (prev.length < 30) return (FCC[key] = null);
+  const first = prev.map(fcFirst), H = prev.filter(x => x.h === m.h), A = prev.filter(x => x.a === m.a);
+  const RL = m.ref ? prev.filter(x => x.ref?.id === m.ref.id) : [];
+  return (FCC[key] = {first, H, A, RL});
+}
+// πιθανότητα κάρτας μέχρι και το λεπτό cut: ομάδες + διαιτητής, εξομάλυνση προς το πρωτάθλημα (K = 10 ματς)
+function fcProb(m, cut) {
+  const D = fcData(m); if (!D) return null;
+  const lg = fcSum(D.first, cut), sh = S => S ? (S.early + 10 * lg.p) / (S.n + 10) : lg.p;
+  const parts = [sh(fcSum(D.H.map(fcFirst), cut)), sh(fcSum(D.A.map(fcFirst), cut))];
+  if (D.RL.length) parts.push(sh(fcSum(D.RL.map(fcFirst), cut)));
+  return parts.reduce((a, b) => a + b, 0) / parts.length;
+}
+// εκτιμώμενο «διάμεσο» λεπτό πρώτης κάρτας: το λεπτό όπου η πιθανότητα φτάνει 50%
+function fcMedian(m) { for (let t = 1; t <= 95; t++) { const p = fcProb(m, t); if (p == null) return null; if (p >= 0.5) return t; } return 95; }
+function fcBet(m) {   // γραμμή εταιρείας: {line: λεπτό, over: «κάρτα πριν», under: «όχι κάρτα πριν»}
+  const L = LINES[lkey(m.id, 'fcard', 't')]; if (!L || !L.line) return null;
+  const p = fcProb(m, L.line); if (p == null) return null;   // «πριν το 26:00» = μέχρι και το 26ο λεπτό του feed
+  const RV = realEV({o: p, u: 1 - p}, L), c = RV.o >= RV.u ? ['Y', RV.o, L.over] : ['N', RV.u, L.under];
+  return {L, p, s: c[0], r: Math.round(c[1] * 100), odd: c[2]};
+}
+function fcTile(m, open) {
+  const D = fcData(m), full = open === 'fcard';
+  if (!D) return `<button type="button" class="tile fct" data-t="fcard" disabled><span class="tk">1η ΚΑΡΤΑ</span><span class="fcw">τα λεπτά καρτών έρχονται με την επόμενη ενημέρωση</span></button>`;
+  const B = fcBet(m), cut = B ? B.L.line : FC_CUT, p = B ? B.p : fcProb(m, cut), med = fcMedian(m);
+  const best = B ? `<span class="tbest${VCLS(B.r)}">${B.s === 'Y' ? 'ΝΑΙ' : 'ΟΧΙ'} &lt;${cut}' <span class="${B.L.src === 'auto' ? 'b365' : ''}">@${fmt(B.odd, 2)}</span> <b>${B.r > 0 ? '+' : B.r < 0 ? '−' : ''}${Math.abs(B.r)}%</b></span>` : '<span class="tbest mid">χωρίς γραμμή εταιρείας</span>';
+  return `<button type="button" class="tile fct${full ? ' on' : ''}" data-t="fcard" aria-expanded="${full}"><span class="tk">1η ΚΑΡΤΑ</span><span class="tv"><span class="col"><b>${Math.round(100 * p)}%</b><small class="ln">πριν ${cut}'</small></span><span class="col"><b class="tt">${med}'</b><small class="ln">εκτίμηση 1ης</small></span></span>${best}</button>`;
+}
+function cardTiming(m) {
+  const D = fcData(m); if (!D) return '';
+  const B = fcBet(m), CUT = B ? B.L.line : FC_CUT, lg = fcSum(D.first, CUT);
+  const own = (L, sd) => fcSum(L.map(x => x.fc[sd]), CUT), mt = L => fcSum(L.map(fcFirst), CUT);
+  const R = D.RL.length ? mt(D.RL) : null, hO = own(D.H, 0), aO = own(D.A, 1), hM = mt(D.H), aM = mt(D.A), est = fcProb(m, CUT);
   const pc = x => Math.round(100 * x) + '%', mn = x => x == null ? '–' : Math.round(x) + "'";
-  const tm = (t, o, M, lab) => `<span><b>${esc(team(t).short)}</b> <small>${lab}</small> 1η κάρτα της μ.ο. <b>${mn(o?.avg)}</b> · δική της πριν ${FC_CUT}': ${o ? pc(o.p) : '–'} · ματς με κάρτα πριν ${FC_CUT}': ${M ? pc(M.p) : '–'} <small>(${M ? M.n : 0} αγ.)</small></span>`;
-  return `<div class="ctime"><div class="cth">⏱ ΠΡΩΤΗ ΚΑΡΤΑ <em>κάρτα πριν το ${FC_CUT}:00 ≈ <b>${pc(est)}</b></em></div>
+  const tm = (t, o, M, lab) => `<span><b>${esc(team(t).short)}</b> <small>${lab}</small> 1η κάρτα της μ.ο. <b>${mn(o?.avg)}</b> · δική της πριν ${CUT}': ${o ? pc(o.p) : '–'} · ματς με κάρτα πριν ${CUT}': ${M ? pc(M.p) : '–'} <small>(${M ? M.n : 0} αγ.)</small></span>`;
+  return `<div class="ctime"><div class="cth">⏱ ΠΡΩΤΗ ΚΑΡΤΑ <em>κάρτα πριν το ${CUT}:00 ≈ <b>${pc(est)}</b>${B ? ` · εταιρεία ΝΑΙ @${fmt(B.L.over, 2)} / ΟΧΙ @${fmt(B.L.under, 2)}` : ''}</em></div>
     ${tm(m.h, hO, hM, 'εντός')}${tm(m.a, aO, aM, 'εκτός')}
-    ${R ? `<span><b>Διαιτητής</b> κάρτα πριν ${FC_CUT}': ${pc(R.p)} <small>(${R.early}/${R.n})</small> · 1η κάρτα μ.ο. <b>${mn(R.avg)}</b></span>` : ''}
+    ${R ? `<span><b>Διαιτητής</b> κάρτα πριν ${CUT}': ${pc(R.p)} <small>(${R.early}/${R.n})</small> · 1η κάρτα μ.ο. <b>${mn(R.avg)}</b></span>` : ''}
     <span class="lgv">Πρωτάθλημα: ${pc(lg.p)} · 1η κάρτα μ.ο. ${mn(lg.avg)}</span></div>`;
 }
 function refLine(m) {
@@ -1498,16 +1526,17 @@ const derbyOf = m => DERBY.get([team(m.h).name, team(m.a).name].sort().join('|')
 const derbyTag = m => { const D = derbyOf(m); return D ? `<div class="derby ${D.t}">${D.t === 'd' ? '🔥 DERBY' : '⚔️ ΜΕΓΑΛΗ ΑΝΤΙΠΑΛΟΤΗΤΑ'}<span>${esc(D.n)}</span></div>` : ''; };
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
-  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
+  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open) + (k === 'cards' ? fcTile(m, open) : '')).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
   let panel = '';
-  if (open) {
+  if (open === 'fcard') panel = `<div class="blk">${cardTiming(m)}</div>`;
+  else if (open) {
     const b = REF_STATS.has(open) ? 'disc' : 'main', sel = SEL[m.id + ':' + b];
     const s1 = sel && sel.k === open ? sel : (SEL[m.id + ':' + b] = {k: open, side: REF_STATS.has(open) ? 't' : 'h'});
     panel = `<div class="blk${b === 'disc' ? ' disc' : ''}" data-b="${b}">${b === 'disc' ? discPanel(m) : ''}
       <div class="est one">${estHead(th, ta)}${estRows(E, EST.filter(x => x[0] === open), s1, m.id)}</div>${modelInfo(m, open, E)}
       <div class="chartw" data-mid="${m.id}">${charts(m, s1.k, E, s1.side)}</div></div>`;
   }
-  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}">${derbyTag(m)}<div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${cardTiming(m)}${tiles}${panel}</div>`;
+  return `<div class="card${open ? ' opened' : ''}" data-mid="${m.id}">${derbyTag(m)}<div class="chd">${mRow(m)}<button type="button" class="ctog" aria-label="${open ? 'Κλείσιμο' : 'Άνοιγμα'}" aria-expanded="${!!open}">${open ? '−' : '+'}</button></div>${x12(m, E)}${topBets(m, E)}${refLine(m)}${tiles}${panel}</div>`;
 }
 function renderUpcoming() {
   $('#wSeg').innerHTML = WINS.map(([v, t]) => `<button type="button" data-w="${v}" aria-pressed="${WIN === v}">${t}</button>`).join('');
