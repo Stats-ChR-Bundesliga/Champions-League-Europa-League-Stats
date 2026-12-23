@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'scripts/probes/first-card.mjs'
+      - 'scripts/probes/first-card-all.mjs'
 
 permissions:
   contents: write
@@ -12,7 +13,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,11 +21,11 @@ jobs:
           node-version: 22
       - env:
           SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
-        run: node scripts/probes/first-card.mjs
+        run: node scripts/probes/first-card-all.mjs
       - run: |
           git config user.name "ucl-stats-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/probe-cards.json
+          git add data/probe-firstcard.json
           git diff --cached --quiet || git commit -m "Δοκιμή λεπτών καρτών"
           git pull --rebase
           git push
