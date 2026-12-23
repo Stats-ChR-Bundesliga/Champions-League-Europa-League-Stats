@@ -1411,7 +1411,13 @@ function fcSum(list) {   // λίστα από λεπτά (null = καμία κά
   return {n, early, p: early / n, avg: has.length ? has.reduce((a, b) => a + b, 0) / has.length : null};
 }
 function cardTiming(m) {
-  const prev = POOL.filter(x => x.done && x.fc && x.comp === m.comp && x.date < m.date - 3 * 3600e3 && x.id !== m.id);
+  // μόνο αγώνες όπου το fc συμφωνεί με τις κάρτες του αγώνα (αλλιώς λείπουν τα events των κίτρινων)
+  const cardsOf = (x, sd) => (x.s?.yellow?.[sd] || 0) + (x.s?.red?.[sd] || 0);
+  const okFc = x => x.fc && [0, 1].every(sd => (cardsOf(x, sd) === 0) === (x.fc[sd] == null));
+  const all = POOL.filter(x => x.done && x.fc && x.comp === m.comp && x.date < m.date - 3 * 3600e3 && x.id !== m.id);
+  const withCards = all.filter(x => cardsOf(x, 0) + cardsOf(x, 1) > 0);
+  if (!withCards.length || withCards.filter(okFc).length / withCards.length < 0.8) return '';   // τα δεδομένα δεν έχουν ακόμα τις κίτρινες
+  const prev = all.filter(okFc);
   if (prev.length < 30) return '';
   const lg = fcSum(prev.map(fcFirst));
   const H = prev.filter(x => x.h === m.h), A = prev.filter(x => x.a === m.a);

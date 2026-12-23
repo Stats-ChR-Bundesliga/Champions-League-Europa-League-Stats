@@ -34,7 +34,7 @@ const STAT_TYPES = {
 const FINISHED = new Set(['FT', 'AET', 'FT_PEN', 'AWARDED']);
 // Γεγονότα αγώνα που κρατάμε: γκολ, αυτογκόλ, πέναλτι, κόκκινη, 2η κίτρινη
 const EVENT_TYPES = { 14: 'g', 15: 'og', 16: 'p', 20: 'r', 21: 'yr' };
-const DATA_VERSION = 4; // 4 = λεπτό πρώτης κάρτας ανά ομάδα (fc) · 2 = γεγονότα, 3 = επιθέσεις / επικίνδυνες επιθέσεις / σουτ εντός-εκτός περιοχής. Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
+const DATA_VERSION = 5; // 5 = διόρθωση: και οι κίτρινες στα events για το fc · 4 = λεπτό πρώτης κάρτας ανά ομάδα (fc) · 2 = γεγονότα, 3 = επιθέσεις / επικίνδυνες επιθέσεις / σουτ εντός-εκτός περιοχής. Παλιά αρχεία με μικρότερη έκδοση ξανακατεβαίνουν.
 
 if (!TOKEN && !MOCK_DIR) {
   console.error('Λείπει το SPORTMONKS_TOKEN. Βάλ\' το στο GitHub: Settings → Secrets and variables → Actions.');
@@ -152,7 +152,7 @@ async function run(comp, seasonName, file, current) {
   console.log(`${comp.name} · σεζόν ${season.name} (id ${season.id})`);
 
   const fixtures = await apiAll('/fixtures', {
-    filters: `fixtureSeasons:${season.id};fixtureStatisticTypes:${Object.keys(STAT_TYPES).join(',')};eventTypes:${Object.keys(EVENT_TYPES).join(',')}`,
+    filters: `fixtureSeasons:${season.id};fixtureStatisticTypes:${Object.keys(STAT_TYPES).join(',')};eventTypes:${[...Object.keys(EVENT_TYPES), 19].join(',')}`,
     include: 'participants;scores;state;statistics;events;referees.referee;referees.type;stage;round',
   });
   console.log(`Αγώνες: ${fixtures.length}`);
