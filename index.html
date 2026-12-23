@@ -1440,7 +1440,7 @@ function fcMedian(m) { for (let t = 1; t <= 95; t++) { const p = fcProb(m, t); i
 function fcBet(m) {   // γραμμή εταιρείας: {line: λεπτό, over: «κάρτα πριν», under: «όχι κάρτα πριν»}
   const L = LINES[lkey(m.id, 'fcard', 't')]; if (!L || !L.line) return null;
   const p = fcProb(m, L.line); if (p == null) return null;   // «πριν το 26:00» = μέχρι και το 26ο λεπτό του feed
-  const RV = realEV({o: p, u: 1 - p}, L), c = RV.o >= RV.u ? ['Y', RV.o, L.over] : ['N', RV.u, L.under];
+  const RV = realEV({over: p, under: 1 - p, push: 0}, L), c = RV.o >= RV.u ? ['Y', RV.o, L.over] : ['N', RV.u, L.under];
   return {L, p, s: c[0], r: Math.round(c[1] * 100), odd: c[2]};
 }
 function fcTile(m, open) {
