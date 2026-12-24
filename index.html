@@ -1637,6 +1637,7 @@ async function vbScan() {
           if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
         }
       }
+      if (best) best.raw = rawHit(m, k, sd, best.line, best.s);
       if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, bk: LINES[key].src === 'auto' ? (BKN[LINES[key].bk] || 'auto') : ''});
       if (best && past) { const o = out[out.length - 1], res = m.done ? (sd === 't' ? tot(m, k) : val(m, k, sd === 'h' ? 0 : 1)) : null;
         o.res = res; o.out = res == null ? null : res === best.line ? 'P' : (best.s === 'O' ? res > best.line : res < best.line) ? 'W' : 'L'; }
@@ -1644,6 +1645,17 @@ async function vbScan() {
   });
   VB.rows = out.sort((a, b) => b.rv - a.rv); vbRender();
 }
+// φετινά hits του bet: γηπεδούχος στα εντός, φιλοξενούμενος στα εκτός (σύνολο = και τα δύο), μόνο ματς πριν από τον αγώνα
+const RAW_MIN = 5, RAW_BAD = 0.4;
+function rawHit(m, k, sd, line, side) {
+  const cur = SEASONS[0][0], prev = D.matches.filter(x => x.done && x.season === cur && !x.q && x.date < m.date - 3 * 3600e3);
+  const xs = [];
+  for (const [tid, v] of sd === 't' ? [[m.h, 'h'], [m.a, 'a']] : [[sd === 'h' ? m.h : m.a, sd]])
+    for (const x of prev) if (x[v] === tid) { const r = sd === 't' ? tot(x, k) : val(x, k, v === 'h' ? 0 : 1); if (r != null) xs.push(r); }
+  const n = xs.filter(r => r !== line).length; if (!n) return null;
+  return {hit: xs.filter(r => side === 'O' ? r > line : r < line).length, n};
+}
+const WR = r => r.raw && r.raw.n >= RAW_MIN && r.raw.hit / r.raw.n < RAW_BAD;   // «αντίθετα τα φετινά»
 function vbRender() {
   const box = $('#vbList'); if (!VB.rows) return;
   $('#vbMin').innerHTML = [[0.05, '+5%'], [0.1, '+10%'], [0.15, '+15%']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${VB.min === v}">${t}</button>`).join('');
@@ -1669,6 +1681,7 @@ function vbRender() {
     if (r.o >= 2.6) w.push('ακραία γραμμή');
     if (REF_STATS.has(r.k) && !r.ref) w.push('χωρίς διαιτητή');
     if (r.pb != null && Math.abs(r.pm - r.pb) >= 0.25) w.push('μεγάλη διαφωνία με την εταιρεία');
+    if (WR(r)) w.push(`αντίθετα τα φετινά · ${r.raw.hit}/${r.raw.n}`);
     const Dz = VB.ctxR[r.c] ? withCtx(VB.ctxR[r.c], () => derbyOf(r.m)) : null; if (Dz) w.push(Dz.t === 'd' ? 'derby · ' + Dz.n : 'αντιπαλότητα · ' + Dz.n);
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} data-key="${skey(r)}" aria-expanded="${VB.open === skey(r)}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
@@ -1691,8 +1704,8 @@ function vbRender() {
     // προειδοποιήσεις: ένα bet μπορεί να έχει και τις δύο — τότε μετράει και στις δύο γραμμές
     const WX = r => r.o >= 2.6, WD = r => r.pb != null && Math.abs(r.pm - r.pb) >= 0.25;
     const grpW = () => {
-      const lab = {x: 'ακραία γραμμή ⚠️', d: 'μεγάλη διαφωνία ⚠️', ok: 'χωρίς προειδοποίηση'};
-      return [['x', WX], ['d', WD], ['ok', r => !WX(r) && !WD(r)]].map(([key, f]) => { const sub = R.filter(f); return sub.length ? grp(() => key, k => lab[k], sub) : ''; }).join('');
+      const lab = {x: 'ακραία γραμμή ⚠️', d: 'μεγάλη διαφωνία ⚠️', r: 'αντίθετα τα φετινά ⚠️', ok: 'χωρίς προειδοποίηση'};
+      return [['x', WX], ['d', WD], ['r', WR], ['ok', r => !WX(r) && !WD(r) && !WR(r)]].map(([key, f]) => { const sub = R.filter(f); return sub.length ? grp(() => key, k => lab[k], sub) : ''; }).join('');
     };
     cat = `<div class="box scroll vbcat"><table><thead><tr><th class="t">Κατηγορία</th><th>✅</th><th>❌</th><th>Άλλα</th><th>Επιτ.</th><th>Μονάδες</th><th>ROI</th></tr></thead><tbody>${grp(r => r.k, k => TILE[k] || k)}<tr class="sep"><td colspan="7"></td></tr>${grp(r => r.s, s => s === 'O' ? 'Over' : 'Under')}<tr class="sep"><td colspan="7"></td></tr>${grpW()}</tbody></table></div>`;
     const F = R.filter(r => r.out), w = F.filter(r => r.out === 'W').length, l = F.filter(r => r.out === 'L').length, pl = F.reduce((t, r) => t + (r.out === 'W' ? r.o - 1 : r.out === 'L' ? -1 : 0), 0);
