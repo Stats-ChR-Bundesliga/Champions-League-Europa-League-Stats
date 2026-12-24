@@ -1426,15 +1426,19 @@ function fcData(m) {
   const prev = all.filter(okFc); if (prev.length < 30) return (FCC[key] = null);
   const first = prev.map(fcFirst), H = prev.filter(x => x.h === m.h), A = prev.filter(x => x.a === m.a);
   const RL = m.ref ? prev.filter(x => x.ref?.id === m.ref.id) : [];
-  return (FCC[key] = {first, H, A, RL});
+  return (FCC[key] = {first, H, A, RL, prev});
 }
-// πιθανότητα κάρτας μέχρι και το λεπτό cut: ομάδες + διαιτητής, εξομάλυνση προς το πρωτάθλημα (K = 10 ματς)
+// πιθανότητα κάρτας μέχρι και το λεπτό cut (backtest 24/12, 3.307 ματς, 7 διοργανώσεις):
+// ποσοστό πρωταθλήματος, προσαρμοσμένο με τον αναμενόμενο αριθμό καρτών του αγώνα
+// (γηπεδούχος εντός × φιλοξενούμενος εκτός × διαιτητής, K = 10) και μισή εμπιστοσύνη στην προσαρμογή
+const FC_K = 10, FC_W = 0.5;
 function fcProb(m, cut) {
   const D = fcData(m); if (!D) return null;
-  const lg = fcSum(D.first, cut), sh = S => S ? (S.early + 10 * lg.p) / (S.n + 10) : lg.p;
-  const parts = [sh(fcSum(D.H.map(fcFirst), cut)), sh(fcSum(D.A.map(fcFirst), cut))];
-  if (D.RL.length) parts.push(sh(fcSum(D.RL.map(fcFirst), cut)));
-  return parts.reduce((a, b) => a + b, 0) / parts.length;
+  const lp = fcSum(D.first, cut).p, bk = x => (x.s?.yellow?.[0] || 0) + (x.s?.yellow?.[1] || 0) + (x.s?.red?.[0] || 0) + (x.s?.red?.[1] || 0);
+  const Lc = D.prev.reduce((a, x) => a + bk(x), 0) / D.prev.length; if (!(Lc > 0) || !(lp > 0 && lp < 1)) return lp;
+  const ix = L => ((L.reduce((a, x) => a + bk(x), 0) + FC_K * Lc) / (L.length + FC_K)) / Lc;
+  const r = ix(D.H) * ix(D.A) * (D.RL.length ? ix(D.RL) : 1);
+  return lp + FC_W * ((1 - Math.pow(1 - lp, r)) - lp);
 }
 // εκτιμώμενο «διάμεσο» λεπτό πρώτης κάρτας: το λεπτό όπου η πιθανότητα φτάνει 50%
 function fcMedian(m) { for (let t = 1; t <= 95; t++) { const p = fcProb(m, t); if (p == null) return null; if (p >= 0.5) return t; } return 95; }
