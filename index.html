@@ -1722,7 +1722,11 @@ let PEND = null;
 function vbDetail(r) {
   const X = VB.ctxR[r.c]; if (!X) return '';
   let html = '';
+  // οι μπάρες δείχνουν τη γραμμή του bet (μπορεί να είναι εναλλακτική), όχι την κύρια γραμμή που είναι αποθηκευμένη
+  const LK = lkey(r.m.id, r.k, r.sd), L0 = LINES[LK], alt = L0 && L0.line !== r.line ? (L0.alts || []).find(a => a[0] === r.line) : null;
+  if (alt) LINES[LK] = {...L0, line: alt[0], over: alt[1], under: alt[2]};
   try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m, c = charts(m, r.k, estimate(m), r.sd), i = c.indexOf('</b>') + 4; return c.slice(0, i) + refLine(m) + c.slice(i); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
+  finally { if (alt) LINES[LK] = L0; }
   const rk = STATS.some(([k]) => k === r.k) || r.k === 'saves' ? `<button type="button" class="vbrank" data-rank="${r.c}|${r.k}|${r.m.id}">📊 ΚΑΤΑΤΑΞΗ ${esc(statName(r.k).toUpperCase())}</button><div class="rankbox" hidden></div>` : '';
   return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${rk}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
 }
