@@ -213,6 +213,12 @@ td.num{font-family:"IBM Plex Mono",monospace}
 .vbx .chead .rline{margin:8px 0 6px;font-size:12.5px;text-transform:none;letter-spacing:0;font-family:inherit;color:var(--text-dim)}
 .vbx .chead .rline b{text-transform:none;letter-spacing:0;color:var(--text);font:inherit;font-weight:700}
 .vbx{padding:10px 12px 14px;border-bottom:1px solid var(--border);background:var(--surface-2,rgba(255,255,255,.02))}.vb[aria-expanded="true"]{background:var(--accent-soft)}
+.vbrank{margin-top:10px;width:100%;padding:10px;border-radius:var(--radius-pill);border:1px solid var(--border);background:none;color:var(--text);font:700 12px "IBM Plex Mono",monospace;letter-spacing:.04em;cursor:pointer}.vbrank.on{border-color:var(--accent);color:var(--accent)}
+.rankbox{margin-top:8px}.rkh{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.rkh .seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-pill);overflow:hidden}
+.rkh .seg button{background:none;border:0;color:var(--text-dim);font:700 11px "IBM Plex Mono",monospace;padding:7px 11px;cursor:pointer}.rkh .seg button.on{background:var(--accent);color:#04120c}
+table.rk{width:100%;border-collapse:collapse;font-size:12.5px}table.rk th{font:700 10.5px "IBM Plex Mono",monospace;color:var(--text-dim);text-align:right;padding:5px 4px;border-bottom:1px solid var(--border)}table.rk th:nth-child(2){text-align:left}table.rk th.sel{color:var(--accent)}
+table.rk td{padding:5px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}table.rk td:nth-child(2){text-align:left;max-width:0;width:45%;overflow:hidden;text-overflow:ellipsis}table.rk td:first-child{color:var(--text-dim);width:22px}
+table.rk td small{color:var(--text-dim);font-size:10px}table.rk tr.hot td{background:var(--accent-soft)}table.rk tr.hot td:nth-child(2){font-weight:700}table.rk .avatar{width:18px;height:18px;font-size:8px}.rkn{margin:6px 0 0;font-size:11px;color:var(--text-dim)}
 .vbgo{margin-top:10px;width:100%;padding:10px;border-radius:var(--radius-pill);border:1px solid var(--accent);background:none;color:var(--accent);font:700 12px "IBM Plex Mono",monospace;letter-spacing:.04em;cursor:pointer}
 .vbcat{margin-bottom:12px}.vbcat td.up{color:var(--accent);font-weight:700}.vbcat td.dn{color:var(--rose);font-weight:700}.vbcat tr.sep td{padding:0;border-bottom:2px solid var(--border)}
 .vb .wr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.vb .wr i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);background:var(--gold-soft);color:var(--gold)}
@@ -1704,7 +1710,33 @@ function vbDetail(r) {
   const X = VB.ctxR[r.c]; if (!X) return '';
   let html = '';
   try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m, c = charts(m, r.k, estimate(m), r.sd), i = c.indexOf('</b>') + 4; return c.slice(0, i) + refLine(m) + c.slice(i); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
-  return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
+  const rk = STATS.some(([k]) => k === r.k) || r.k === 'saves' ? `<button type="button" class="vbrank" data-rank="${r.c}|${r.k}|${r.m.id}">📊 ΚΑΤΑΤΑΞΗ ${esc(statName(r.k).toUpperCase())}</button><div class="rankbox" hidden></div>` : '';
+  return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${rk}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
+}
+const statName = k => (STATS.find(([x]) => x === k) || [])[1] || (k === 'saves' ? 'GK saves' : TILE[k] || k);
+// κατάταξη της διοργάνωσης (τρέχουσα σεζόν) για ένα στατιστικό: μ.ο. που κάνει / που δέχεται κάθε ομάδα
+function rankTable(X, k, mid, by, ven) {
+  return withCtx(X, () => {
+    const cur = SEASONS[0][0], m0 = X.byId[mid];
+    const ms = X.D.matches.filter(m => m.done && m.season === cur && !m.q);
+    const R = {};
+    for (const m of ms) for (const s of [0, 1]) {
+      if (ven === 'home' && s === 1 || ven === 'away' && s === 0) continue;
+      const tid = s ? m.a : m.h, x = val(m, k, s), y = val(m, k, 1 - s); if (x == null || y == null) continue;
+      const o = R[tid] || (R[tid] = {f: 0, a: 0, n: 0}); o.f += x; o.a += y; o.n++;
+    }
+    const rows = Object.entries(R).filter(([, o]) => o.n).map(([id, o]) => ({id: +id, f: o.f / o.n, a: o.a / o.n, n: o.n}));
+    if (!rows.length) return '<p class="empty">Δεν υπάρχουν φετινά δεδομένα για αυτό το στατιστικό.</p>';
+    const fs = rows.map(r => r.f).sort((a, b) => b - a), as = rows.map(r => r.a).sort((a, b) => b - a);
+    rows.sort((a, b) => by === 'a' ? b.a - a.a : b.f - a.f);
+    const lgF = rows.reduce((t, r) => t + r.f * r.n, 0) / rows.reduce((t, r) => t + r.n, 0);
+    const hot = new Set(m0 ? [m0.h, m0.a] : []), d = k === 'saves' || k === 'cards' || k === 'offsides' || k === 'sot' ? 2 : 1;
+    const chip = (a, v, l) => `<button type="button" class="${a === v ? 'on' : ''}" ${l}</button>`;
+    return `<div class="rkh"><span class="seg">${chip(by, 'f', `data-rby="f">ΚΑΝΕΙ`)}${chip(by, 'a', `data-rby="a">ΔΕΧΕΤΑΙ`)}</span><span class="seg">${chip(ven, 'all', `data-rven="all">ΟΛΑ`)}${chip(ven, 'home', `data-rven="home">ΕΝΤΟΣ`)}${chip(ven, 'away', `data-rven="away">ΕΚΤΟΣ`)}</span></div>
+      <table class="rk"><thead><tr><th>#</th><th>Ομάδα</th><th class="${by === 'f' ? 'sel' : ''}">Κάνει</th><th class="${by === 'a' ? 'sel' : ''}">Δέχεται</th><th>αγ.</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr class="${hot.has(r.id) ? 'hot' : ''}"><td>${i + 1}</td><td>${tm(r.id, false)}</td><td>${fmt(r.f, d)} <small>${fs.indexOf(r.f) + 1}η</small></td><td>${fmt(r.a, d)} <small>${as.indexOf(r.a) + 1}η</small></td><td>${r.n}</td></tr>`).join('')}
+      </tbody></table><p class="rkn">${esc(statName(k))} · ${cur} · μ.ο. ανά αγώνα${ven === 'home' ? ' (εντός έδρας)' : ven === 'away' ? ' (εκτός έδρας)' : ''} · μ.ο. διοργάνωσης ${fmt(lgF, d)}</p>`;
+  });
 }
 function gmClose() { const M = $('#gmodal'); M.hidden = true; M.querySelector('.gm').innerHTML = ''; document.body.style.overflow = ''; }
 document.addEventListener('click', e => { if (e.target.id === 'gmodal' || e.target.closest('#gmodal .gclose')) gmClose(); });
@@ -1721,6 +1753,16 @@ $('#vbList').addEventListener('click', e => {
   if (v) { VEN = v.dataset.v; try { localStorage.setItem('ven', VEN); } catch {} keepPlace(v, vbRender); return; }
   const g = e.target.closest('[data-go]');
   if (g) { const [c, mid, k] = g.dataset.go.split('|'); goMatch(c, mid, k); return; }
+  const rkb = e.target.closest('.vbx .vbrank, .vbx [data-rby], .vbx [data-rven]');
+  if (rkb) {
+    const x = rkb.closest('.vbx'), btn = x.querySelector('.vbrank'), box = x.querySelector('.rankbox'), [c, k, mid] = btn.dataset.rank.split('|');
+    if (rkb === btn) { if (!box.hidden) { box.hidden = true; btn.classList.remove('on'); return; } box.dataset.by ||= 'f'; box.dataset.ven ||= 'all'; }
+    if (rkb.dataset.rby) box.dataset.by = rkb.dataset.rby;
+    if (rkb.dataset.rven) box.dataset.ven = rkb.dataset.rven;
+    const X = VB.ctxR[c]; if (!X) return;
+    box.innerHTML = rankTable(X, k, mid, box.dataset.by, box.dataset.ven); box.hidden = false; btn.classList.add('on');
+    return;
+  }
   const bb = e.target.closest('.vbx .bars .b[data-m]');
   if (bb) {   // ανάλυση του αγώνα της μπάρας σε παράθυρο
     const X = VB.ctxR[bb.closest('.vbx').dataset.c]; if (!X) return;
