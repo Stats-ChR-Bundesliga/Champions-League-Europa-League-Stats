@@ -1153,12 +1153,12 @@ function realEV(P, L) {
   const ev = (o, p) => o == null ? null : p * o + P.push - 1;
   return {o: ev(L.over, mix(P.over, B.over)), u: ev(L.under, mix(P.under, B.under))};
 }
-const GOAL_T_A = 0.6;
+const GOAL_T_A = 0.4;
 function lineP(e, k, side, est, line) {
   if (est == null) return null;
   if (k === 'passesOk') return negbin(est, line, passVf(side));
-  // γκολ αγώνα: backtest 27/12 (944 ματς, 7 διοργανώσεις) → οι ακραίες εκτιμήσεις συνόλου ήταν υπερβολικές (π.χ. U1.5 «35%» έπιανε 25%)·
-  // τραβάμε το σύνολο προς τον μ.ο. της διοργάνωσης: μ' = L·(μ/L)^0,6 · τα γκολ ομάδας βγήκαν σωστά και μένουν ως έχουν
+  // γκολ αγώνα: backtest 27/12 (5.062 ματς, 3 σεζόν, 7 διοργανώσεις, ίδιο αποτέλεσμα σε κάθε σεζόν) → οι ακραίες εκτιμήσεις συνόλου ήταν υπερβολικές (π.χ. U1.5 «35%» έπιανε 25%)·
+  // τραβάμε το σύνολο προς τον μ.ο. της διοργάνωσης: μ' = L·(μ/L)^0,4 · τα γκολ ομάδας βγήκαν σωστά και μένουν ως έχουν
   if (k === 'goals' && side === 't' && e.sm?.L) { const Lt = e.sm.L.h + e.sm.L.a; if (Lt > 0) est = Lt * Math.pow(est / Lt, GOAL_T_A); }
   // negative binomial για όλα: διακύμανση = vf × μ (ομάδα: varf, σύνολο αγώνα: VARF_DOM_T στα πρωταθλήματα)
   const vf = side === 't' && DOMESTIC.has(comp) ? VARF_DOM_T[k] : varf(k);
