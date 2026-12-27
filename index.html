@@ -871,6 +871,10 @@ const VARF = {shots: 1.9, sot: 1.3, saves: 1.2, goalKicks: 1.4, throwIns: 1.5, t
 // σύνολο = (1−w) × ομάδες + w × (μ.ο. διοργάνωσης × αυστηρότητα διαιτητή) · κάρτες × κρισιμότητα
 // αυστηρότητα = (Σ λόγων των ευρωπαϊκών ματς του + K) / (ματς + K), λόγος = σύνολο ματς ÷ μ.ο. της διοργάνωσης εκείνη τη σεζόν
 const REFX = {cards: {K: 30, w: 0.5, Kr: 5}, fouls: {K: 20, w: 0.2, Kr: 5}};
+// βάρος διαιτητή ανά πρωτάθλημα (backtest 27/12, 728 φετινά ματς πρωταθλημάτων): στα φάουλ ο διαιτητής μετράει πολύ σε La Liga / Super League,
+// σχεδόν καθόλου σε Serie A / Bundesliga, Premier League όπως ήταν (0,2)
+const REFX_LG = {laliga: {fouls: 0.4}, seriea: {fouls: 0.05}, bundesliga: {fouls: 0.05}, superleague: {fouls: 0.5}};   // κάρτες: 0,5 παντού (η διαφορά ήταν αμελητέα)
+const refW = k => REFX_LG[comp]?.[k] ?? REFX[k].w;
 const IMP = {mism: 0.95, first: 0.87, open: 1.14, decided: 0.97, final: 1.10};
 const RFC = {};
 function compAvgs(k) {
@@ -972,7 +976,7 @@ function estimate(m) {
       if (sm && REFX[k]) {
         const A = compAvgs(k)[comp + (m.season || SEASONS[0][0])], X = REFX[k];
         rf = refFactor(m, k);
-        t2 = A ? (1 - X.w) * total + X.w * A * rf.F : total;
+        const w = refW(k); t2 = A ? (1 - w) * total + w * A * rf.F : total;
         if (k === 'cards') { imp = cardImp(m); t2 *= imp.f; }
       } else t2 = sm ? (r ? (2 * total + r.avg) / 3 : total) : mean([th, ta, r?.avg]);
       if (t2 != null) { const s2 = eh != null && ea != null && eh + ea > 0 ? eh / (eh + ea) : .5; total = t2; eh = t2 * s2; ea = t2 * (1 - s2); }
