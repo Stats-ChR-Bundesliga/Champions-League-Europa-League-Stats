@@ -66,6 +66,7 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 
 /* κάρτες τιμών (ίδιες με τα FAIR / EDGE / AVERAGE pills) */
 .kpis{display:flex;flex-wrap:wrap;gap:8px}
+.lbk{font:600 12px "IBM Plex Mono",monospace;color:var(--text-dim);margin:6px 0 4px}.lbk b{color:var(--text)}
 .pill{--tint:18,230,173;border-radius:var(--radius-md);padding:7px 12px;min-width:84px;text-align:center;background:linear-gradient(rgba(var(--tint),.16),rgba(var(--tint),0)),var(--surface-2);border:1px solid rgba(var(--tint),.35)}
 .pill .k{font-size:9px;letter-spacing:.05em;color:var(--pill-k);text-transform:uppercase;white-space:nowrap}
 .pill .v{font-size:14px;font-weight:700;font-family:"IBM Plex Mono",monospace;margin-top:1px;color:var(--pill-v)}
@@ -1033,14 +1034,14 @@ function bars(id, k, line, d, against, lbl, venue, bk, total) {
 }
 // Κύκλοι ποσοστού (όπως στο BetStats): πόσες φορές πέρασε τη γραμμή στα τελευταία 5/10/15
 function circles(m, k, side, E) {
-  const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, bk = LINES[lkey(m.id, k, side)]?.line ?? null, line = bk ?? est;
+  const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, bk = mainL(m.id, k, side)?.line ?? null, line = bk ?? est;
   if (line == null) return '';
   const [, , d] = EST.find(x => x[0] === k), ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
   const pool = n => side === 't' ? [...series(m.h, k, n, false, ven(m.h), true), ...series(m.a, k, n, false, ven(m.a), true)]
     : [...series(side === 'h' ? m.h : m.a, k, n, false, ven(side === 'h' ? m.h : m.a)), ...series(side === 'h' ? m.a : m.h, k, n, true, ven(side === 'h' ? m.a : m.h))];
   const who = side === 't' ? 'ΣΥΝΟΛΟ' : team(side === 'h' ? m.h : m.a).short;
   // πλευρά που αξίζει: με γραμμή εταιρείας → όποια έχει μεγαλύτερο ρεαλιστικό value, αλλιώς εκτίμηση κάτω από τη γραμμή → Under
-  const L0 = LINES[lkey(m.id, k, side)];
+  const L0 = mainL(m.id, k, side);
   let under = est != null && est < line, vtxt = '';
   if (L0 && L0.line != null && est != null) {
     const P = lineP(e, k, side, est, L0.line), R = P ? realEV(P, L0) : null;
@@ -1062,6 +1063,16 @@ function circles(m, k, side, E) {
 let LINES = {};
 try { LINES = JSON.parse(localStorage.getItem('lines') || '{}'); } catch {}
 const lkey = (mid, k, side) => `${mid}:${k}:${side}`;
+// Δύο εταιρείες δίπλα-δίπλα: το κλειδί χωρίς κατάληξη = bet365 (αυτόματα από το bot), με «:sx» = Stoiximan (από τα screenshots)
+const SX = ':sx';
+const bkName = L => L.bk === 'sx' ? 'Stoiximan' : L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
+function books(mid, k, side) {
+  const out = [], b = LINES[lkey(mid, k, side)], x = LINES[lkey(mid, k, side) + SX];
+  if (b && b.line != null) out.push({key: lkey(mid, k, side), L: b, name: bkName(b), ab: b.src === 'auto' ? '365' : 'SX'});
+  if (x && x.line != null) out.push({key: lkey(mid, k, side) + SX, L: x, name: 'Stoiximan', ab: 'SX'});
+  return out;
+}
+const mainL = (mid, k, side) => { const b = LINES[lkey(mid, k, side)]; return b && b.line != null ? b : LINES[lkey(mid, k, side) + SX]; };
 // Κοινές γραμμές για όλες τις συσκευές: data/lines.json στο repo. Ό,τι είναι πιο πρόσφατο (t) κερδίζει,
 // οπότε οι αλλαγές με τα −/+ σε μια συσκευή μένουν, αλλά κάθε νέο αρχείο από το repo τις ενημερώνει.
 const LINESP = fetch('data/lines.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(S => {
@@ -1119,19 +1130,19 @@ function lineBox(m, k, side, E) {
   const v = x => x == null ? '' : String(x).replace('.', ',');
   const sides = k === 'possession' ? ['h', 'a'] : ['h', 't', 'a'];
   const row = sd => {
-    const L = LINES[lkey(m.id, k, sd)] || {}, est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t;
+    const KX = lkey(m.id, k, sd) + SX, L = LINES[KX] || {}, est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t;
     const who = sd === 't' ? 'ΣΥΝΟΛΟ' : team(sd === 'h' ? m.h : m.a).short;
-    return `<div class="lrow ${sd === side ? 'cur' : ''}" data-key="${esc(lkey(m.id, k, sd))}" data-side="${sd}">
+    return `<div class="lrow ${sd === side ? 'cur' : ''}" data-key="${esc(KX)}" data-side="${sd}">
       <div class="lwho"><b>${esc(who)}</b><span>εκτ. ${fmt(est, d)}</span></div>
       <div class="lin"><label>Line<input inputmode="decimal" autocomplete="off" data-f="line" value="${esc(v(L.line))}" placeholder="—"></label>
         <label>Over<input inputmode="decimal" autocomplete="off" data-f="over" value="${esc(v(L.over))}" placeholder="—"></label>
         <label>Under<input inputmode="decimal" autocomplete="off" data-f="under" value="${esc(v(L.under))}" placeholder="—"></label>
-        ${L.line != null ? `<span class="stps lb"><button type="button" class="stp" data-st="-1" data-key="${esc(lkey(m.id, k, sd))}">−</button><button type="button" class="stp" data-st="1" data-key="${esc(lkey(m.id, k, sd))}">+</button></span>` : ''}
+        ${L.line != null ? `<span class="stps lb"><button type="button" class="stp" data-st="-1" data-key="${esc(KX)}">−</button><button type="button" class="stp" data-st="1" data-key="${esc(KX)}">+</button></span>` : ''}
         <button type="button" class="lclr" aria-label="Καθάρισμα">✕</button></div>
-      <div class="lres">${lineRes(m, k, sd, E)}</div></div>`;
+      <div class="lres">${lineResAll(m, k, sd, E)}</div></div>`;
   };
   return `<div class="lbox" data-k="${k}" data-side="${side}">
-    <div class="lbh"><b>LINES ΕΤΑΙΡΕΙΑΣ</b> · ${esc(l)} · γράψε όποια θες: ανά ομάδα ή σύνολο</div>${sides.map(row).join('')}
+    <div class="lbh"><b>LINES STOIXIMAN</b> · ${esc(l)} · η bet365 έρχεται αυτόματα · από κάτω value και για τις δύο</div>${sides.map(row).join('')}
 </div>`;
 }
 // − / + : πάει στην προηγούμενη/επόμενη γραμμή της εταιρείας (με τις αποδόσεις της). Χωρίς αποθηκευμένες γραμμές: ±1 χωρίς αποδόσεις
@@ -1176,31 +1187,39 @@ const VCLS = r => r >= 5 ? ' pos' : r <= -10 ? ' neg' : ' mid';   // πράσι�
 // καλύτερη πλευρά (Over/Under) μιας γραμμής εταιρείας: {s, r, line, odd, auto}
 function lineBest(m, k, side, E) {
   const e = E[k]; if (!e) return null;
-  const est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
-  if (!L || L.line == null || est == null) return null;
-  const RV = realEV(lineP(e, k, side, est, L.line), L);
-  const c = [['O', RV.o], ['U', RV.u]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
-  return c ? {k, side, s: c[0], r: Math.round(c[1] * 100), line: L.line, odd: c[0] === 'O' ? L.over : L.under, auto: L.src === 'auto'} : null;
+  const est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
+  if (est == null) return null;
+  let best = null;
+  for (const B of books(m.id, k, side)) {
+    const L = B.L, RV = realEV(lineP(e, k, side, est, L.line), L);
+    for (const [s, v] of [['O', RV.o], ['U', RV.u]]) if (v != null && (!best || v > best.v))
+      best = {k, side, s, v, r: Math.round(v * 100), line: L.line, odd: s === 'O' ? L.over : L.under, auto: L.src === 'auto', bk: B.name};
+  }
+  return best;
 }
 function lineMini(m, k, side, E) {
-  const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, L = LINES[lkey(m.id, k, side)];
-  if (!L || L.line == null) return '';
-  const P = lineP(e, k, side, est, L.line);
-  const RV = realEV(P, L);
-  const c = [['O', RV.o], ['U', RV.u]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
-  const lnTxt = String(L.line).replace('.', ',');
-  const r = c ? Math.round(c[1] * 100) : 0;
-  const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
-  const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
-  const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${lkey(m.id, k, side)}">${d < 0 ? '−' : '+'}</span>`;
-  const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, bk = L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
-  const cls = c ? VCLS(r) : '';
-  const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(bk)}">@${fmt(odd, 2)}</small>` : '';
-  return `<small class="ln${cls}">${lnTxt}</small><small class="vv${cls}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
+  const e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t, BB = books(m.id, k, side);
+  return BB.map(B => {
+    const L = B.L, P = lineP(e, k, side, est, L.line), RV = realEV(P, L);
+    const c = [['O', RV.o], ['U', RV.u]].filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+    const lnTxt = String(L.line).replace('.', ','), r = c ? Math.round(c[1] * 100) : 0;
+    const vTxt = c ? `${c[0]} ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%` : '–';
+    const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
+    const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${B.key}">${d < 0 ? '−' : '+'}</span>`;
+    const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, cls = c ? VCLS(r) : '';
+    const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(B.name)}">${B.ab} @${fmt(odd, 2)}</small>` : '';
+    return `<small class="ln${cls}">${lnTxt}</small><small class="vv${cls}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
+  }).join('');
 }
-function lineRes(m, k, side, E) {
+// όλες οι εταιρείες μιας γραμμής, η μία κάτω από την άλλη
+function lineResAll(m, k, side, E) {
+  const BB = books(m.id, k, side); if (!BB.length) return '';
+  const v = x => x == null ? '–' : fmt(x, 2);
+  return BB.map(B => `<div class="lbk"><b>${esc(B.name)}</b> · ${fmt(B.L.line, 1)} · O ${v(B.L.over)} · U ${v(B.L.under)}</div>${lineRes(m, k, side, E, B.key)}`).join('');
+}
+function lineRes(m, k, side, E, key = lkey(m.id, k, side)) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], est = side === 'h' ? e.h : side === 'a' ? e.a : e.t;
-  const L = LINES[lkey(m.id, k, side)];
+  const L = LINES[key];
   if (!L || L.line == null) return '';
   const P = lineP(e, k, side, est, L.line), diff = est == null ? null : est - L.line;
   // ιστορικό: πόσες φορές πέρασε τη γραμμή στα τελευταία ματς (ίδια L5/L10 και εντός/εκτός)
@@ -1224,7 +1243,7 @@ function charts(m, k, E, side = 'h') {
   const [fw, ag] = {possession: ['κατοχή της (%)', 'κατοχή των αντιπάλων της (%)'], goals: ['γκολ που βάζει', 'γκολ που δέχεται'], cards: ['κάρτες που παίρνει', 'κάρτες των αντιπάλων της'], freeKicks: ['ελεύθερα που κερδίζει', 'ελεύθερα που δίνει'],
     corners: ['κόρνερ που κερδίζει', 'κόρνερ που δίνει'], saves: ['αποκρούσεις του τερματοφύλακά της', 'αποκρούσεις του τερματοφύλακα των αντιπάλων'], goalKicks: ['άουτ που κερδίζει', 'άουτ που δίνει'], throwIns: ['πλάγια που κερδίζει', 'πλάγια που δίνει'], passesOk: ['εύστοχες πάσες που κάνει', 'εύστοχες πάσες των αντιπάλων της']}[k] || [`${L} που κάνει`, `${L} που δέχεται`];
   const ven = id => VEN === 'split' ? (id === m.h ? 'home' : 'away') : '';
-  const bk = LINES[lkey(m.id, k, side)]?.line ?? null;
+  const bk = mainL(m.id, k, side)?.line ?? null;
   const pair = (atk, def, line) => `<div class="charts">${bars(atk, k, line, d, false, `· ${fw}`, ven(atk), bk)}${bars(def, k, line, d, true, `· ${ag}`, ven(def), bk)}</div>`;
   const totals = () => `<div class="charts">${bars(m.h, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.h), bk, true)}${bars(m.a, k, e.t, d, false, `· ${L} στο ματς (σύνολο)`, ven(m.a), bk, true)}</div>`;
   const body = side === 'a' ? pair(m.a, m.h, e.a) : side === 't' ? totals() : pair(m.h, m.a, e.h);
@@ -1277,7 +1296,7 @@ function updLine(row, o) {
   saveLine(row.dataset.key, o);
   const box = row.closest('.lbox'), card = box.closest('.card'), blk = box.closest('.blk'), id = card.querySelector('.mrow').dataset.id, m = D.matches.find(x => x.id == id);
   const E = estimate(m), k = box.dataset.k, side = row.dataset.side, [, , d] = EST.find(x => x[0] === k), e = E[k];
-  row.querySelector('.lres').innerHTML = lineRes(m, k, side, E);
+  row.querySelector('.lres').innerHTML = lineResAll(m, k, side, E);
   // οι μπάρες δείχνουν τη γραμμή που έχεις επιλέξει (box.dataset.side)
   const tmp = document.createElement('div'); tmp.innerHTML = charts(m, k, E, box.dataset.side);
   blk.querySelector('.cbody').innerHTML = tmp.querySelector('.cbody').innerHTML;
@@ -1308,7 +1327,7 @@ function refCompRows(id) {
     dif == null ? '' : `<tr><td class="t">Ευρώπη − εγχ.</td><td class="num"><span class="dif ${dif > 0 ? 'up' : 'dn'}">${dif > 0 ? '+' : ''}${fmt(dif, 2)}</span></td></tr>`}</tbody></table>`;
 }
 function cellHTML(mid, k, sd, v, d) {
-  const L = LINES[lkey(mid, k, sd)];
+  const L = mainL(mid, k, sd);
   if (!L || L.line == null || v == null) return fmt(v, d);
   const up = v > L.line;
   return `${fmt(v, d)}<small class="lnm ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} L ${fmt(L.line, 1)}</small>`;
@@ -1631,7 +1650,8 @@ async function vbScan() {
 async function vbCompute(alive = () => true) {
   await Promise.all([LINESP, ARCHP, PICKSP]);
   const LX = k => LINES[k] || ARCH[k];
-  const keys = [...new Set([...Object.keys(LINES), ...Object.keys(ARCH)])].filter(k => LX(k)?.line != null);
+  const base = k => k.endsWith(SX) ? k.slice(0, -SX.length) : k;
+  const keys = [...new Set([...Object.keys(LINES), ...Object.keys(ARCH)].filter(k => LX(k)?.line != null).map(base))];
   const pk = Object.values(PICKS.p);
   if (!keys.length && !pk.length) return [];
   const mids = new Set([...keys.map(k => +k.split(':')[0]), ...pk.map(r => +r.mid)]);
@@ -1654,20 +1674,29 @@ async function vbCompute(alive = () => true) {
       if (past && PICKS.m[mid] != null) continue;   // παγωμένος αγώνας: μετράνε μόνο τα picks που κρατήθηκαν πριν από τη σέντρα
       const e = (E[mid] ||= estimate(m))[k]; if (!e) continue;
       const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; if (est == null) continue;
-      const L0 = LX(key), al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
+      // και οι δύο εταιρείες, με όλες τις εναλλακτικές γραμμές τους: κρατάμε την καλύτερη
+      const BK = [[key, LX(key)], [key + SX, LX(key + SX)]].filter(([, L]) => L && L.line != null);
       let best = null;
-      for (const [line, over, under] of al) {
-        if (line == null) continue;
-        const L = {line, over, under}, P = lineP(e, k, sd, est, line); if (!P) continue;
-        const R = realEV(P, L), B = bookP(L);
-        for (const [s, o, pm, pb, rv] of [['O', over, P.over, B.over, R.o], ['U', under, P.under, B.under, R.u]]) {
-          if (o == null || rv == null) continue;
-          if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
+      const odds = {};   // απόδοση κάθε εταιρείας ανά γραμμή/πλευρά, για τη σύγκριση
+      for (const [bkey, L0] of BK) {
+        const nm = bkName(L0), al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
+        for (const [line, over, under] of al) {
+          if (line == null) continue;
+          if (over != null) (odds['O' + line] ||= {})[nm] = over;
+          if (under != null) (odds['U' + line] ||= {})[nm] = under;
+          const L = {line, over, under}, P = lineP(e, k, sd, est, line); if (!P) continue;
+          const R = realEV(P, L), B = bookP(L);
+          for (const [s, o, pm, pb, rv] of [['O', over, P.over, B.over, R.o], ['U', under, P.under, B.under, R.u]]) {
+            if (o == null || rv == null) continue;
+            if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb, bk: nm, bkey};
+          }
         }
       }
       if (!best) continue;
+      const cm = odds[best.s + best.line] || {};
+      best.cmp = Object.entries(cm).filter(([n]) => n !== best.bk).map(([n, o]) => `${n} @${fmt(o, 2)}`).join(' · ');
       best.raw = rawHit(m, k, sd, best.line, best.s);
-      const o = {c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, late: past, bk: L0.src === 'auto' ? (BKN[L0.bk] || 'auto') : ''};
+      const o = {c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, late: past};
       if (past) settle(o);
       out.push(o);
     }
@@ -1675,7 +1704,7 @@ async function vbCompute(alive = () => true) {
       if (P.c !== X.c) continue;
       const m = X.byId[P.mid]; if (!m || !isPast(m)) continue;
       const o = {c: X.c, m, k: P.k, sd: P.sd, est: P.est, s: P.s, line: P.line, o: P.o, rv: P.rv, mv: P.mv, pm: P.pm, pb: P.pb, raw: P.raw,
-        hn: team(m.h).name, an: team(m.a).name, who: P.sd === 't' ? 'Σύνολο' : team(P.sd === 'h' ? m.h : m.a).name, ref: P.ref, past: true, frozen: true, bk: P.bk || ''};
+        hn: team(m.h).name, an: team(m.a).name, who: P.sd === 't' ? 'Σύνολο' : team(P.sd === 'h' ? m.h : m.a).name, ref: P.ref, past: true, frozen: true, bk: P.bk || '', cmp: P.cmp || ''};
       settle(o); out.push(o);
     }
   });
@@ -1686,7 +1715,7 @@ window.__freeze = async () => {
   await DOMP;
   const now = Date.now(), rows = await vbCompute(), r4 = v => v == null ? null : Math.round(v * 1e4) / 1e4;
   return rows.filter(r => !r.past && r.m.date > now).map(r => ({c: r.c, mid: r.m.id, k: r.k, sd: r.sd, s: r.s, line: r.line, o: r.o,
-    rv: r4(r.rv), mv: r4(r.mv), pm: r4(r.pm), pb: r4(r.pb), est: Math.round(r.est * 1e3) / 1e3, raw: r.raw || null, bk: r.bk, ref: r.ref, date: r.m.date}));
+    rv: r4(r.rv), mv: r4(r.mv), pm: r4(r.pm), pb: r4(r.pb), est: Math.round(r.est * 1e3) / 1e3, raw: r.raw || null, bk: r.bk, cmp: r.cmp || '', ref: r.ref, date: r.m.date}));
 };
 // φετινά hits του bet: γηπεδούχος στα εντός, φιλοξενούμενος στα εκτός (σύνολο = και τα δύο), μόνο ματς πριν από τον αγώνα
 const RAW_MIN = 5, RAW_BAD = 0.4;
@@ -1732,7 +1761,7 @@ function vbRender() {
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} data-key="${skey(r)}" aria-expanded="${VB.open === skey(r)}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
       <div><div class="mk">${esc(TILE[r.k] || r.k)} <em>· ${esc(r.who)}</em></div>
-      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}${r.bk ? ` · ${esc(r.bk)}` : ''}</span></div>
+      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}${r.bk ? ` · ${esc(r.bk)}` : ''}${r.cmp ? ` <i class="cmp">(${esc(r.cmp)})</i>` : ''}</span></div>
       <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}${r.past ? `<div class="res ${r.out || ''}">${r.out ? `<span>${r.out === 'W' ? '✅' : r.out === 'L' ? '❌' : '↩️'}</span><small>τελικό ${fmt(r.res, 0)}</small>` : '<small>αναμονή αποτελέσματος</small>'}</div>` : ''}</div>
       <div class="ev"><b class="${r.rv >= 0.1 ? '' : 'lo'}">${sg(r.rv)}</b><small>μοντ. ${sg(r.mv)}</small></div>
       <button type="button" class="add" data-i="${i}" aria-pressed="${!!SLIP[skey(r)]}" aria-label="Στα bets μου">${SLIP[skey(r)] ? '✓' : '+'}</button></div>${VB.open === skey(r) ? vbDetail(r) : ''}`;
@@ -1779,10 +1808,11 @@ function vbDetail(r) {
   const X = VB.ctxR[r.c]; if (!X) return '';
   let html = '';
   // οι μπάρες δείχνουν τη γραμμή του bet (μπορεί να είναι εναλλακτική), όχι την κύρια γραμμή που είναι αποθηκευμένη
-  const LK = lkey(r.m.id, r.k, r.sd), L0 = LINES[LK], alt = L0 && L0.line !== r.line ? (L0.alts || []).find(a => a[0] === r.line) : null;
-  if (alt) LINES[LK] = {...L0, line: alt[0], over: alt[1], under: alt[2]};
+  const LK = lkey(r.m.id, r.k, r.sd), L0 = LINES[LK], LB = LINES[r.bkey || LK] || L0;
+  const alt = LB ? (LB.line === r.line ? [LB.line, LB.over, LB.under] : (LB.alts || []).find(a => a[0] === r.line)) : null;
+  if (alt) LINES[LK] = {...LB, line: alt[0], over: alt[1], under: alt[2]};
   try { html = withCtx(X, () => { const m = X.byId[r.m.id] || r.m, c = charts(m, r.k, estimate(m), r.sd), i = c.indexOf('</b>') + 4; return c.slice(0, i) + refLine(m) + c.slice(i); }); } catch (e) { html = '<p class="empty">Δεν φορτώθηκαν οι μπάρες.</p>'; }
-  finally { if (alt) LINES[LK] = L0; }
+  finally { if (alt) { if (L0) LINES[LK] = L0; else delete LINES[LK]; } }
   const rk = STATS.some(([k]) => k === r.k) || r.k === 'saves' ? `<button type="button" class="vbrank" data-rank="${r.c}|${r.k}|${r.m.id}">📊 ΚΑΤΑΤΑΞΗ ${esc(statName(r.k).toUpperCase())}</button><div class="rankbox" hidden></div>` : '';
   return `<div class="vbx" data-key="${skey(r)}" data-c="${r.c}">${html}${rk}${r.past ? '' : `<button type="button" class="vbgo" data-go="${r.c}|${r.m.id}|${r.k}">Άνοιγμα αγώνα →</button>`}</div>`;
 }
