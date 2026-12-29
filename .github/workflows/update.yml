@@ -44,8 +44,36 @@ jobs:
           git pull --rebase
           git push
 
-  deploy:
+  # «παγώνει» τα value bets των αγώνων που δεν έχουν αρχίσει (data/picks.json) — τρέχει και σε κάθε push, π.χ. μετά από νέες γραμμές
+  freeze:
     needs: update
+    if: always() && needs.update.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Πάγωμα picks πριν από τη σέντρα
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          node scripts/freeze-picks.mjs
+      - name: Αποθήκευση στο repo
+        run: |
+          git config user.name "ucl-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/picks.json
+          git diff --cached --quiet || git commit -m "Picks $(date -u +'%F %H:%M')"
+          git pull --rebase
+          git push
+
+  deploy:
+    needs: [update, freeze]
     if: always() && needs.update.result != 'failure'
     runs-on: ubuntu-latest
     environment:

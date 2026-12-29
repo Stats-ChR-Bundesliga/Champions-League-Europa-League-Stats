@@ -1069,6 +1069,11 @@ const LINESP = fetch('data/lines.json?v=' + Date.now(), {cache: 'no-store'}).the
   for (const [k, o] of Object.entries(S || {})) { const L = LINES[k]; if (!L || (o.t || 0) > (L.t || 0)) { LINES[k] = o; ch++; } }
   if (ch) try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
 }).catch(() => {});
+// παλιές αυτόματες γραμμές από αγώνες που έπαιξαν (data/lines-archive.json): μόνο για το ιστορικό, δεν μπαίνουν στο localStorage
+let ARCH = {}, PICKS = {m: {}, p: {}};
+const ARCHP = fetch('data/lines-archive.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(S => { ARCH = S || {}; }).catch(() => {});
+// «παγωμένα» picks (data/picks.json): η τελευταία εκτίμηση πριν από τη σέντρα, τα γράφει το GitHub Action
+const PICKSP = fetch('data/picks.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(S => { if (S && S.p) PICKS = {m: S.m || {}, p: S.p}; }).catch(() => {});
 const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
 // ΕΙΣΑΓΩΓΗ LINES ΑΠΟ ΣΥΝΔΕΣΜΟ: ?L=<base64url του JSON [[matchId, στατιστικό, 'h'|'a'|'t', line, over, under], ...]>
 // (τον φτιάχνει ο Claude από σκρίνσοτ της στοιχηματικής). Γράφει πάνω από ίδιες γραμμές, κρατά τις υπόλοιπες.
@@ -1615,29 +1620,41 @@ function withCtx(X, fn) {
 }
 async function vbScan() {
   const id = ++VB.busy, box = $('#vbList');
-  await LINESP;
-  const keys = Object.keys(LINES).filter(k => LINES[k]?.line != null);
-  if (!keys.length) { box.innerHTML = '<p class="empty">Δεν έχουν περαστεί γραμμές εταιρείας ακόμα.</p>'; return; }
   box.innerHTML = '<p class="empty">Υπολογισμός σε όλα τα πρωταθλήματα…</p>';
-  const mids = new Set(keys.map(k => +k.split(':')[0]));
-  const comps = Object.keys(COMPS), ctxs = [];
-  for (const c of comps) {   // φορτώνει μόνο ό,τι χρειάζεται: πρώτα η τρέχουσα σεζόν για να βρει σε ποιο πρωτάθλημα είναι κάθε αγώνας
+  const out = await vbCompute(() => id === VB.busy);
+  if (out == null || id !== VB.busy) return;
+  if (!out.length) { box.innerHTML = '<p class="empty">Δεν έχουν περαστεί γραμμές εταιρείας ακόμα.</p>'; return; }
+  VB.rows = out.sort((a, b) => b.rv - a.rv); vbRender();
+}
+// Όλα τα bets: επόμενοι αγώνες με τις τωρινές γραμμές, περασμένοι από τα παγωμένα picks
+// (ή, για αγώνες χωρίς πάγωμα, υπολογισμός εκ των υστέρων). Χωρίς όριο ημερών.
+async function vbCompute(alive = () => true) {
+  await Promise.all([LINESP, ARCHP, PICKSP]);
+  const LX = k => LINES[k] || ARCH[k];
+  const keys = [...new Set([...Object.keys(LINES), ...Object.keys(ARCH)])].filter(k => LX(k)?.line != null);
+  const pk = Object.values(PICKS.p);
+  if (!keys.length && !pk.length) return [];
+  const mids = new Set([...keys.map(k => +k.split(':')[0]), ...pk.map(r => +r.mid)]);
+  const ctxs = [];
+  for (const c of Object.keys(COMPS)) {   // φορτώνει μόνο ό,τι χρειάζεται: πρώτα η τρέχουσα σεζόν για να βρει σε ποιο πρωτάθλημα είναι κάθε αγώνας
     const cur = await getJSON(`data/${c}.json`).catch(() => null);
     if (!cur || !cur.matches.some(m => mids.has(m.id))) continue;
     ctxs.push(VB.ctxR[c] = await vbCtx(c));
   }
-  if (id !== VB.busy) return;
-  const out = [], now = Date.now();
+  if (!alive()) return null;
+  const out = [], now = Date.now(), isPast = m => m.done || m.date < now - 3 * 3600e3;
+  const settle = o => { const m = o.m, res = m.done ? (o.sd === 't' ? tot(m, o.k) : val(m, o.k, o.sd === 'h' ? 0 : 1)) : null;
+    o.res = res; o.out = res == null ? null : res === o.line ? 'P' : (o.s === 'O' ? res > o.line : res < o.line) ? 'W' : 'L'; };
   for (const X of ctxs) withCtx(X, () => {
     const E = {};
     for (const key of keys) {
       const [mid, k, sd] = key.split(':'), m = X.byId[mid];
       if (!m) continue;
-      const past = m.done || m.date < now - 3 * 3600e3;
-      if (past && m.date < now - 8 * 864e5) continue;   // ιστορικό: τελευταίες 8 μέρες
+      const past = isPast(m);
+      if (past && PICKS.m[mid] != null) continue;   // παγωμένος αγώνας: μετράνε μόνο τα picks που κρατήθηκαν πριν από τη σέντρα
       const e = (E[mid] ||= estimate(m))[k]; if (!e) continue;
       const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; if (est == null) continue;
-      const L0 = LINES[key], al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
+      const L0 = LX(key), al = [...(L0.alts || []), [L0.line, L0.over, L0.under]];
       let best = null;
       for (const [line, over, under] of al) {
         if (line == null) continue;
@@ -1648,14 +1665,29 @@ async function vbScan() {
           if (!best || rv > best.rv) best = {s, line, o, rv, mv: pm * o + P.push - 1, pm, pb};
         }
       }
-      if (best) best.raw = rawHit(m, k, sd, best.line, best.s);
-      if (best) out.push({c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, bk: LINES[key].src === 'auto' ? (BKN[LINES[key].bk] || 'auto') : ''});
-      if (best && past) { const o = out[out.length - 1], res = m.done ? (sd === 't' ? tot(m, k) : val(m, k, sd === 'h' ? 0 : 1)) : null;
-        o.res = res; o.out = res == null ? null : res === best.line ? 'P' : (best.s === 'O' ? res > best.line : res < best.line) ? 'W' : 'L'; }
+      if (!best) continue;
+      best.raw = rawHit(m, k, sd, best.line, best.s);
+      const o = {c: X.c, m, k, sd, est, ...best, hn: team(m.h).name, an: team(m.a).name, who: sd === 't' ? 'Σύνολο' : team(sd === 'h' ? m.h : m.a).name, ref: !!m.ref, past, late: past, bk: L0.src === 'auto' ? (BKN[L0.bk] || 'auto') : ''};
+      if (past) settle(o);
+      out.push(o);
+    }
+    for (const P of pk) {
+      if (P.c !== X.c) continue;
+      const m = X.byId[P.mid]; if (!m || !isPast(m)) continue;
+      const o = {c: X.c, m, k: P.k, sd: P.sd, est: P.est, s: P.s, line: P.line, o: P.o, rv: P.rv, mv: P.mv, pm: P.pm, pb: P.pb, raw: P.raw,
+        hn: team(m.h).name, an: team(m.a).name, who: P.sd === 't' ? 'Σύνολο' : team(P.sd === 'h' ? m.h : m.a).name, ref: P.ref, past: true, frozen: true, bk: P.bk || ''};
+      settle(o); out.push(o);
     }
   });
-  VB.rows = out.sort((a, b) => b.rv - a.rv); vbRender();
+  return out;
 }
+// Για το GitHub Action που «παγώνει» τα picks: ό,τι δεν έχει αρχίσει ακόμα, με τις γραμμές του repo
+window.__freeze = async () => {
+  await DOMP;
+  const now = Date.now(), rows = await vbCompute(), r4 = v => v == null ? null : Math.round(v * 1e4) / 1e4;
+  return rows.filter(r => !r.past && r.m.date > now).map(r => ({c: r.c, mid: r.m.id, k: r.k, sd: r.sd, s: r.s, line: r.line, o: r.o,
+    rv: r4(r.rv), mv: r4(r.mv), pm: r4(r.pm), pb: r4(r.pb), est: Math.round(r.est * 1e3) / 1e3, raw: r.raw || null, bk: r.bk, ref: r.ref, date: r.m.date}));
+};
 // φετινά hits του bet: γηπεδούχος στα εντός, φιλοξενούμενος στα εκτός (σύνολο = και τα δύο), μόνο ματς πριν από τον αγώνα
 const RAW_MIN = 5, RAW_BAD = 0.4;
 function rawHit(m, k, sd, line, side) {
@@ -1695,6 +1727,7 @@ function vbRender() {
     if (REF_STATS.has(r.k) && !r.ref) w.push('χωρίς διαιτητή');
     if (r.pb != null && Math.abs(r.pm - r.pb) >= 0.25) w.push('μεγάλη διαφωνία με την εταιρεία');
     if (WR(r)) w.push(`αντίθετα τα φετινά · ${r.raw.hit}/${r.raw.n}`);
+    if (r.late) w.push('υπολογισμός εκ των υστέρων');
     const Dz = VB.ctxR[r.c] ? withCtx(VB.ctxR[r.c], () => derbyOf(r.m)) : null; if (Dz) w.push(Dz.t === 'd' ? 'derby · ' + Dz.n : 'αντιπαλότητα · ' + Dz.n);
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} data-key="${skey(r)}" aria-expanded="${VB.open === skey(r)}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
@@ -1928,7 +1961,7 @@ function load(c, s) {
 }
 // Από προεπιλογή μετράει μόνο η κύρια διοργάνωση, χωρίς προκριματικά.
 let withQ = false, POOL = [], ALLM = [];
-loadDomestic().then(() => { if (D) draw(); });
+const DOMP = loadDomestic().then(() => { if (D) draw(); });
 try { withQ = localStorage.getItem('withQ') === '1'; } catch {}
 $('#qBtn').onclick = () => { withQ = !withQ; try { localStorage.setItem('withQ', withQ ? '1' : '0'); } catch {} if (D) { $('#rDetail').innerHTML = ''; draw(); } };
 function draw() {

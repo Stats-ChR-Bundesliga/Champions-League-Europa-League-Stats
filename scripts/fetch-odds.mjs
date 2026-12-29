@@ -10,6 +10,7 @@ const ROOT = 'https://api.sportmonks.com/v3/football';
 const TOKEN = process.env.SPORTMONKS_TOKEN, MOCK = process.env.MOCK;
 const OUT = process.env.OUT || 'data/lines.json';
 const DAYS = +(process.env.DAYS || 4);
+const ARCH = process.env.ARCH || 'data/lines-archive.json';
 const LEAGUES = [8, 564, 384, 82, 325, 2, 5];
 const BK_PREF = [2, 20, 35, 16];   // bet365, Pinnacle, 1xbet, Marathonbet (με αυτή τη σειρά)
 // market id -> [κλειδί στατιστικού, 'match' | 'team']
@@ -125,10 +126,13 @@ async function main() {
       L[key] = { ...o, t: now, src: 'auto' };
     }
   }
-  // σβήνει αυτόματες γραμμές παλαιότερες από 14 μέρες
-  for (const [k, v] of Object.entries(L)) if (v.src === 'auto' && v.t < now - 14 * 864e5) delete L[k];
+  // αυτόματες γραμμές παλαιότερες από 14 μέρες (αγώνες που έχουν παιχτεί): δεν σβήνονται, πάνε στο αρχείο για το ιστορικό
+  let A = {}; try { A = JSON.parse(await readFile(ARCH, 'utf8')); } catch {}
+  let moved = 0;
+  for (const [k, v] of Object.entries(L)) if (v.src === 'auto' && v.t < now - 14 * 864e5) { A[k] = v; delete L[k]; moved++; }
+  if (moved) await writeFile(ARCH, JSON.stringify(A));
   await writeFile(OUT, JSON.stringify(L));
   if (process.env.DEBUG_FX) await writeFile('data/odds-debug.json', JSON.stringify(dbg, null, 1));
-  console.log(`Αγώνες: ${fixtures.length} · χωρίς odds: ${nofx} · νέες γραμμές: ${add} · ενημερώσεις: ${upd} · χειροκίνητες που κρατήθηκαν: ${kept} · κλήσεις API: ${calls}`);
+  console.log(`Αγώνες: ${fixtures.length} · χωρίς odds: ${nofx} · νέες γραμμές: ${add} · ενημερώσεις: ${upd} · χειροκίνητες που κρατήθηκαν: ${kept} · στο αρχείο: ${moved} · κλήσεις API: ${calls}`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) await main();
