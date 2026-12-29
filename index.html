@@ -550,7 +550,9 @@ function refComp(id) {
   const r = RX?.refs?.[id]; if (!r) return null;
   const rows = r.rows || [], eu = rows.filter(x => UEFA[x.lg]), rest = rows.filter(x => !UEFA[x.lg]);
   // εγχώριο πρωτάθλημα: ίδια χώρα με τον διαιτητή, τύπου league, με τους περισσότερους αγώνες
-  const dom = rest.filter(x => (r.countryId == null || x.country === r.countryId));
+  const dom0 = rest.filter(x => (r.countryId == null || x.country === r.countryId));
+  // αν η χώρα του διαιτητή δεν ταιριάζει με κανένα πρωτάθλημα (π.χ. Αυστραλός που σφυρίζει στην Premier League), παίρνουμε τα εγχώρια (sub = domestic)
+  const dom = dom0.length ? dom0 : rest.filter(x => x.sub === 'domestic');
   const byLg = {}; for (const x of dom) (byLg[x.lg] ||= []).push(x);
   const leagues = Object.values(byLg).sort((a, b) => (b[0].type === 'league') - (a[0].type === 'league') || sumRows(b).n - sumRows(a).n);
   return {name: r.name, country: r.country, dom: leagues[0] ? sumRows(leagues[0]) : null, cups: leagues.slice(1).flat(),
