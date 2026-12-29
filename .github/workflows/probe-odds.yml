@@ -47,8 +47,9 @@ jobs:
           npx playwright install --with-deps chromium
           for i in 1 2 3; do
             git pull --rebase -q
+            node scripts/snap-lines.mjs || true
             node scripts/freeze-picks.mjs
-            git add data/picks.json
+            git add data/picks.json data/line-history.json
             git diff --cached --quiet && break
             git commit -qm "Picks $(date -u +'%F %H:%M')"
             git push && break
