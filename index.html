@@ -1072,7 +1072,7 @@ const SX = ':sx';
 const bkName = L => L.bk === 'sx' ? 'Stoiximan' : L.src === 'auto' ? (BKN[L.bk] || 'auto') : 'Stoiximan';
 function books(mid, k, side) {
   const out = [], b = LINES[lkey(mid, k, side)], x = LINES[lkey(mid, k, side) + SX];
-  if (b && b.line != null) out.push({key: lkey(mid, k, side), L: b, name: bkName(b), ab: b.src === 'auto' ? '365' : 'SX'});
+  if (b && b.line != null && !(x && x.line != null && b.src !== 'auto')) out.push({key: lkey(mid, k, side), L: b, name: bkName(b), ab: b.src === 'auto' ? '365' : 'SX'});
   if (x && x.line != null) out.push({key: lkey(mid, k, side) + SX, L: x, name: 'Stoiximan', ab: 'SX'});
   return out;
 }
@@ -1082,6 +1082,8 @@ const mainL = (mid, k, side) => { const b = LINES[lkey(mid, k, side)]; return b 
 const LINESP = fetch('data/lines.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(S => {
   let ch = 0;
   for (const [k, o] of Object.entries(S || {})) { const L = LINES[k]; if (!L || (o.t || 0) > (L.t || 0)) { LINES[k] = o; ch++; } }
+  // παλιά αντίγραφα Stoiximan στο κύριο κλειδί (από πριν το χώρισμα) σβήνονται όταν υπάρχει πια το «:sx»
+  for (const k of Object.keys(LINES)) if (!k.endsWith(SX) && LINES[k] && LINES[k].src !== 'auto' && LINES[k + SX]) { delete LINES[k]; ch++; }
   if (ch) try { localStorage.setItem('lines', JSON.stringify(LINES)); } catch {}
 }).catch(() => {});
 // παλιές αυτόματες γραμμές από αγώνες που έπαιξαν (data/lines-archive.json): μόνο για το ιστορικό, δεν μπαίνουν στο localStorage
@@ -1679,7 +1681,7 @@ async function vbCompute(alive = () => true) {
       const e = (E[mid] ||= estimate(m))[k]; if (!e) continue;
       const est = sd === 'h' ? e.h : sd === 'a' ? e.a : e.t; if (est == null) continue;
       // και οι δύο εταιρείες, με όλες τις εναλλακτικές γραμμές τους: κρατάμε την καλύτερη
-      const BK = [[key, LX(key)], [key + SX, LX(key + SX)]].filter(([, L]) => L && L.line != null);
+      const BK = [[key, LX(key)], [key + SX, LX(key + SX)]].filter(([k2, L]) => L && L.line != null && !(k2 === key && L.src !== 'auto' && LX(key + SX)?.line != null));
       let best = null;
       const odds = {};   // απόδοση κάθε εταιρείας ανά γραμμή/πλευρά, για τη σύγκριση
       for (const [bkey, L0] of BK) {
