@@ -96,7 +96,11 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 .x12 span{border:1px solid var(--border);border-radius:9px;padding:5px 2px;color:var(--text-dim)}.x12 b{color:#e8c25a;font-weight:700}
 .x12 .pos{border-color:var(--accent)}.x12 .pos em{color:var(--accent)}.x12 .neg em{color:var(--rose)}.x12 em{font-style:normal;font-size:10.5px;margin-left:3px}
 .tile .od{display:block;font:600 11px "IBM Plex Mono",monospace;color:var(--text-dim);margin-top:1px;white-space:nowrap}.tile .od.b365{color:#e8c25a}
-.tlab .b365k{color:#e8c25a}
+.tlab .b365k{color:#e8c25a}.tlab .sxk{color:#3b8cff;font-weight:800}
+.tile .od.sx{color:#3b8cff;font-weight:800}.tile .tv .od i{display:block;color:inherit;font:800 8px system-ui,sans-serif;font-style:normal;letter-spacing:0;line-height:1.2;overflow:hidden;text-overflow:clip}
+.tile .tbest .sx{color:#3b8cff;font-weight:800}.topv .tch .sx{color:#3b8cff;font-weight:800}
+.bkn{font-weight:800;font-size:15px;font-style:normal}.bkn.sx{color:#3b8cff}.bkn.b3{color:#e8c25a}.vcmp{font-style:normal;white-space:nowrap}
+@media(max-width:600px){.tile .tv small{font-size:12px}.tile .od{font-size:11px}}
 
 /* μπάρες: ετικέτες LINE / ΕΚΤ σε στήλη δεξιά, έξω από τις μπάρες */
 .chart .bars{height:125px;padding-right:58px}
@@ -1207,7 +1211,7 @@ function lineMini(m, k, side, E) {
     const n = L.alts ? L.alts.length : 0, i = n ? L.alts.findIndex(a => a[0] === L.line) : -1;
     const st = d => `<span class="stp${n && (d < 0 ? i === 0 : i === n - 1) ? ' off' : ''}" data-st="${d}" data-key="${B.key}">${d < 0 ? '−' : '+'}</span>`;
     const odd = c ? (c[0] === 'O' ? L.over : L.under) : null, cls = c ? VCLS(r) : '';
-    const oTxt = odd ? `<small class="od${L.src === 'auto' ? ' b365' : ''}" title="${esc(B.name)}">${B.ab} @${fmt(odd, 2)}</small>` : '';
+    const oTxt = odd ? `<small class="od ${L.src === 'auto' ? 'b365' : 'sx'}" title="${esc(B.name)}"><i>${B.ab === '365' ? 'BET365' : 'STOIXIMAN'}</i>@${fmt(odd, 2)}</small>` : '';
     return `<small class="ln${cls}">${lnTxt}</small><small class="vv${cls}">${vTxt}</small>${oTxt}<span class="stps">${st(-1)}${st(1)}</span>`;
   }).join('');
 }
@@ -1380,7 +1384,7 @@ function modelInfo(m, k, E) {
     <p class="note">Μέσος όρος διοργάνωσης <b>${fmt(LG.L, 2)}</b> ανά ομάδα (${LG.n} ματς), έδρα ×${fmt(LG.home, 2)} / ×${fmt(LG.away, 2)} από τα δεδομένα. Βάση = (ματς × μ.ο. ομάδας + ${K_SHRINK} × μ.ο. διοργάνωσης) / (ματς + ${K_SHRINK}). Εκτίμηση = μ.ο. × επίθεση × άμυνα αντιπάλου × έδρα${k === 'shots' ? ' × στυλ· βάση σουτ = 70% σουτ + 30% επικίνδυνες επιθέσεις × ' + (e.sm.h.rDA ? fmt(e.sm.h.rDA, 3) : '–') + ' · όρια 5–24' : ''}.${REF_STATS.has(k) ? ' Σύνολο = 2/3 μοντέλο ομάδων + 1/3 διαιτητής.' : ''}${E[k]?.parts?.rhythm ? ` Ρυθμός διαιτητή (fouls ×${fmt(E[k].parts.rhythm.idx, 2)} του μ.ο., ${E[k].parts.rhythm.n} ματς): εκτίμηση ×${fmt(E[k].parts.rhythm.F, 3)}.` : ''}</p></details>`;
 }
 const sideLab = (m, sd) => sd === 't' ? 'ΣΥΝ' : team(sd === 'h' ? m.h : m.a).short;
-const betTxt = (m, b) => `${esc(sideLab(m, b.side))} ${b.s}${fmt(b.line, 1)}${b.odd ? ` <span class="${b.auto ? 'b365' : ''}">@${fmt(b.odd, 2)}</span>` : ''}`;
+const betTxt = (m, b) => `${esc(sideLab(m, b.side))} ${b.s}${fmt(b.line, 1)}${b.odd ? ` <span class="${b.auto ? 'b365' : 'sx'}">@${fmt(b.odd, 2)}</span>` : ''}`;
 function tileHTML(m, E, k, open) {
   const [, , d] = EST.find(x => x[0] === k), e = E[k], full = open === k;
   // κλειστό κουτί: μόνο οι 3 εκτιμήσεις + το καλύτερο bet του market · ανοιχτό: όλες οι γραμμές με − / +
@@ -1572,7 +1576,7 @@ const derbyOf = m => DERBY.get([team(m.h).name, team(m.a).name].sort().join('|')
 const derbyTag = m => { const D = derbyOf(m); return D ? `<div class="derby ${D.t}">${D.t === 'd' ? '🔥 DERBY' : '⚔️ ΜΕΓΑΛΗ ΑΝΤΙΠΑΛΟΤΗΤΑ'}<span>${esc(D.n)}</span></div>` : ''; };
 function cardHTML(m) {
   const E = estimate(m), th = team(m.h), ta = team(m.a), open = OPEN[m.id] || null;
-  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / Stoiximan</div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open) + (k === 'cards' ? fcTile(m, open) : '')).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
+  const tiles = `<div class="tiles"><div class="tlab">Σε κάθε κουτάκι: <b>${esc(th.short)}</b> · <b class="acc">ΣΥΝΟΛΟ</b> · <b>${esc(ta.short)}</b> — πάτα ένα κουτί για όλες τις γραμμές · απόδοση <b class="b365k">bet365</b> / <b class="sxk">Stoiximan</b></div>${EST.filter(([k]) => !MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open) + (k === 'cards' ? fcTile(m, open) : '')).join('')}<details class="more"${MORE_STATS.has(open) ? ' open' : ''}><summary>Περισσότερα stats</summary><div class="tiles in">${EST.filter(([k]) => MORE_STATS.has(k)).map(([k]) => tileHTML(m, E, k, open)).join('')}</div></details></div>`;
   let panel = '';
   if (open === 'fcard') panel = `<div class="blk">${cardTiming(m)}</div>`;
   else if (open) {
@@ -1727,6 +1731,8 @@ function rawHit(m, k, sd, line, side) {
   const n = xs.filter(r => r !== line).length; if (!n) return null;
   return {hit: xs.filter(r => side === 'O' ? r > line : r < line).length, n};
 }
+// ονόματα εταιρειών με το χρώμα τους: Stoiximan μπλε, bet365 χρυσό
+const bkTag = t => esc(t).replace(/Stoiximan/g, '<b class="bkn sx">Stoiximan</b>').replace(/bet365/g, '<b class="bkn b3">bet365</b>');
 const WR = r => r.raw && r.raw.n >= RAW_MIN && r.raw.hit / r.raw.n < RAW_BAD;   // «αντίθετα τα φετινά»
 function vbRender() {
   const box = $('#vbList'); if (!VB.rows) return;
@@ -1761,7 +1767,7 @@ function vbRender() {
     const d = EST.find(x => x[0] === r.k)?.[2] ?? 1;
     return `<div class="vb${SLIP[skey(r)] ? ' in' : ''}" data-c="${r.c}" data-mid="${r.m.id}" data-k="${r.k}"${r.past ? ' data-past="1"' : ''} data-key="${skey(r)}" aria-expanded="${VB.open === skey(r)}" role="button" tabindex="0"><span class="rk">${i + 1}</span>
       <div><div class="mk">${esc(TILE[r.k] || r.k)} <em>· ${esc(r.who)}</em></div>
-      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}${r.bk ? ` · ${esc(r.bk)}` : ''}${r.cmp ? ` <i class="cmp">(${esc(r.cmp)})</i>` : ''}</span></div>
+      <div class="pk">${r.s === 'O' ? 'Over' : 'Under'} ${fmt(r.line, 1)} @${fmt(r.o, 2)} <span>· εκτ. ${fmt(r.est, d)}${r.bk ? ` · ${bkTag(r.bk)}` : ''}${r.cmp ? ` <i class="vcmp">(${bkTag(r.cmp)})</i>` : ''}</span></div>
       <div class="mt">${esc(COMPS[r.c])} · ${esc(dt(r.m.date))} · ${esc(r.hn)} – ${esc(r.an)}</div>${w.length ? `<div class="wr">${w.map(x => `<i>${x}</i>`).join('')}</div>` : ''}${r.past ? `<div class="res ${r.out || ''}">${r.out ? `<span>${r.out === 'W' ? '✅' : r.out === 'L' ? '❌' : '↩️'}</span><small>τελικό ${fmt(r.res, 0)}</small>` : '<small>αναμονή αποτελέσματος</small>'}</div>` : ''}</div>
       <div class="ev"><b class="${r.rv >= 0.1 ? '' : 'lo'}">${sg(r.rv)}</b><small>μοντ. ${sg(r.mv)}</small></div>
       <button type="button" class="add" data-i="${i}" aria-pressed="${!!SLIP[skey(r)]}" aria-label="Στα bets μου">${SLIP[skey(r)] ? '✓' : '+'}</button></div>${VB.open === skey(r) ? vbDetail(r) : ''}`;
