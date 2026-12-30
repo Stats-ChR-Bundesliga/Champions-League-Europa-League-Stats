@@ -44,7 +44,7 @@ async function apiAll(path, params = {}, max = 120) {
 }
 
 const blank = v => v == null || String(v).trim() === '';
-const side = s => { const t = String(s ?? '').trim(); return /^(1|home)$/i.test(t) ? 'Home' : /^(2|away)$/i.test(t) ? 'Away' : /^(x|draw|tie)$/i.test(t) ? 'Draw' : t; };
+const side = s => { const t = String(s ?? '').trim(); return /^(1|home)$/i.test(t) ? 'Home' : /^(2|away)$/i.test(t) ? 'Away' : /^(x|draw|tie)$/i.test(t) ? 'Draw' : /^no goals?$/i.test(t) ? 'No Goal' : t; };
 const numeric = s => /^[+-]?\d+(\.\d+)?$/.test(String(s).trim());
 const line = (v, signed) => { const t = String(v).trim(); if (!numeric(t)) return t; const n = +t; return (signed && n > 0 ? '+' : '') + n; };
 // ίδιο όνομα επιλογής για όλες τις εταιρείες (η bet365 γράφει «1», οι άλλες «Home» κλπ.)
