@@ -68,6 +68,9 @@ nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;back
 
 /* κάρτες τιμών (ίδιες με τα FAIR / EDGE / AVERAGE pills) */
 .kpis{display:flex;flex-wrap:wrap;gap:8px}
+.vbmode{display:flex;gap:6px;margin:0 0 10px}.vbmode button{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:10px;font:700 12px "IBM Plex Mono",monospace;color:var(--text-dim);cursor:pointer}.vbmode button[aria-pressed=true]{background:var(--accent);color:#04231d;border-color:var(--accent)}
+.vbg{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:'n b a' 'c b a';gap:2px 10px;align-items:center;width:100%;text-align:left;background:var(--surface-3);border:0;border-top:1px solid var(--border);padding:13px 16px;color:var(--text);cursor:pointer}
+.vbg .gn{grid-area:n;font:700 14px "IBM Plex Mono",monospace;text-transform:uppercase}.vbg .gc{grid-area:c;font-size:12px;color:var(--text-dim)}.vbg .gb{grid-area:b;font:800 15px "IBM Plex Mono",monospace;color:var(--accent)}.vbg .ga{grid-area:a;color:var(--text-dim);font-size:14px}.vbg[aria-expanded=true]{background:#13283a}
 .lbk{font:600 12px "IBM Plex Mono",monospace;color:var(--text-dim);margin:6px 0 4px}.lbk b{color:var(--text)}
 .pill{--tint:18,230,173;border-radius:var(--radius-md);padding:7px 12px;min-width:84px;text-align:center;background:linear-gradient(rgba(var(--tint),.16),rgba(var(--tint),0)),var(--surface-2);border:1px solid rgba(var(--tint),.35)}
 .pill .k{font-size:9px;letter-spacing:.05em;color:var(--pill-k);text-transform:uppercase;white-space:nowrap}
@@ -1806,11 +1809,29 @@ function vbRender() {
     const F = R.filter(r => r.out), w = F.filter(r => r.out === 'W').length, l = F.filter(r => r.out === 'L').length, pl = F.reduce((t, r) => t + (r.out === 'W' ? r.o - 1 : r.out === 'L' ? -1 : 0), 0);
     head = `${R.length} bets · ${w} ✅ ${l} ❌${R.length - F.length ? ` · ${R.length - F.length} σε αναμονή` : ''}${F.length ? ` · ${pl >= 0 ? '+' : '−'}${fmt(Math.abs(pl), 2)} μονάδες (ROI ${sg(pl / F.length)})` : ''}`;
   }
-  box.innerHTML = R.length ? `${cat}<div class="box"><div class="vbh">${head}</div>${R.map(row).join('')}</div>` : '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>';
+  if (!R.length) { box.innerHTML = '<p class="empty">Κανένα bet με αυτά τα φίλτρα.</p>'; return; }
+  // επόμενοι αγώνες: λίστα ή ανά κατηγορία (κουμπί ανά stat, από κάτω τα bets του)
+  const mode = pastDay ? '' : `<div class="vbmode"><button type="button" data-g="0" aria-pressed="${!VB.grp}">ΛΙΣΤΑ</button><button type="button" data-g="1" aria-pressed="${!!VB.grp}">ΑΝΑ ΚΑΤΗΓΟΡΙΑ</button></div>`;
+  if (!pastDay && VB.grp) {
+    const G = {}; R.forEach((r, i) => (G[r.k] ||= []).push([r, i]));
+    const order = Object.entries(G).sort((a, b) => b[1][0][0].rv - a[1][0][0].rv);
+    box.innerHTML = mode + `<div class="box"><div class="vbh">${head} · ${order.length} κατηγορίες</div>${order.map(([k, list]) => {
+      const op = !!VB.gopen?.[k], best = list[0][0].rv, ov = list.filter(([r]) => r.s === 'O').length;
+      return `<button type="button" class="vbg" data-g="${k}" aria-expanded="${op}"><span class="gn">${esc(TILE[k] || k)}</span><span class="gc">${list.length} ${list.length === 1 ? 'bet' : 'bets'} · ${ov} O / ${list.length - ov} U</span><span class="gb">έως ${sg(best)}</span><span class="ga">${op ? '▾' : '▸'}</span></button>${op ? list.map(([r, i]) => row(r, i)).join('') : ''}`;
+    }).join('')}</div>`;
+    return;
+  }
+  box.innerHTML = mode + `${cat}<div class="box"><div class="vbh">${head}</div>${R.map(row).join('')}</div>`;
 }
 $('#vbMin').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VB.min = +b.dataset.v; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
 $('#vbCor').onclick = () => { VB.cor = !VB.cor; try { localStorage.setItem('vb', JSON.stringify({min: VB.min, cor: VB.cor})); } catch {} vbRender(); };
 $('#vbLg').onchange = e => { VB.lg = e.target.value; vbRender(); };
+$('#vbList').addEventListener('click', e => {
+  const m = e.target.closest('.vbmode [data-g]'), g = e.target.closest('.vbg');
+  if (m) { e.stopPropagation(); VB.grp = m.dataset.g === '1'; try { localStorage.setItem('vbgrp', VB.grp ? '1' : ''); } catch {} vbRender(); return; }
+  if (g) { e.stopPropagation(); VB.gopen ||= {}; VB.gopen[g.dataset.g] = !VB.gopen[g.dataset.g]; vbRender(); }
+}, true);
+try { VB.grp = localStorage.getItem('vbgrp') === '1'; } catch {}
 $('#vbList').addEventListener('click', e => { const b = e.target.closest('.vbkc [data-kc]'); if (!b) return; e.stopPropagation(); VB.kc = b.dataset.kc; vbRender(); }, true);
 $('#vbDay').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; VB.day = b.dataset.d; vbRender(); };
 let PEND = null;
