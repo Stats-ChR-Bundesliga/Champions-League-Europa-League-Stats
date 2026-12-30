@@ -1,0 +1,48 @@
+name: Football Drop Odds
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/drops.yml'
+      - 'scripts/drops.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drops
+  cancel-in-progress: false
+
+jobs:
+  odds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Προηγούμενο ιστορικό
+        run: |
+          # αν ο κλάδος υπάρχει αλλά δεν κατεβαίνει, σταματάμε: αλλιώς θα χανόταν το ιστορικό
+          rc=0; git ls-remote --exit-code --heads origin drops-data > /dev/null || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch --depth 1 origin drops-data
+            mkdir drops-data && git archive FETCH_HEAD | tar -x -C drops-data
+          elif [ "$rc" != 2 ]; then exit "$rc"; fi
+      - name: Λήψη αποδόσεων
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+        run: node scripts/drops.mjs
+      - name: Αποθήκευση (ένα μόνο commit, για να μη φουσκώνει το repo)
+        run: |
+          url=$(git remote get-url origin); auth=$(git config --get http.https://github.com/.extraheader)
+          cd drops-data && git init -q -b drops-data
+          git config user.name "drop-odds-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Αποδόσεις $(date -u +'%F %H:%M')"
+          git -c http.https://github.com/.extraheader="$auth" push -qf "$url" drops-data

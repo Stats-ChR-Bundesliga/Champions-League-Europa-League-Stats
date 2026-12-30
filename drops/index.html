@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Football Drop Odds</title>
+<meta name="description" content="Οι μεγαλύτερες πτώσεις αποδόσεων στο ποδόσφαιρο, ανά αγώνα, αγορά και εταιρεία.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04060c;--surface:#0b0f1c;--sf2:#070a14;--border:#232a48;--text:#f4f7ff;--dim:#a3acd0;--faint:#7a84ae;--accent:#12e6ad;--rose:#ff6f95;--gold:#e8c25a;--mono:"IBM Plex Mono",monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",system-ui,sans-serif;padding:0 14px 64px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto}
+header{padding:22px 0 6px}
+h1{font:700 24px var(--mono);margin:0}h1 span{color:var(--accent)}
+#st{color:var(--dim);font-size:13px;margin:6px 0 14px;line-height:1.5}
+button,select{font:600 13px var(--mono);color:var(--dim);background:var(--surface);border:1px solid var(--border);border-radius:10px;min-height:42px;padding:0 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#04060c}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:10px}.seg button{padding:0 4px}
+.flt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.flt label{font:600 11px var(--mono);color:var(--faint)}.flt select{width:100%;margin-top:4px}
+.cnt{color:var(--dim);font-size:13px;margin:0 0 10px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:0 0 10px;overflow:hidden}
+.hd{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;padding:13px 14px}
+.hd:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.mt{font-size:13px;color:var(--dim)}.sel{font-size:16px;font-weight:700;line-height:1.3}.mk{font-size:13px;color:var(--dim);line-height:1.4}
+.r{text-align:right;white-space:nowrap}.dp{font:700 21px var(--mono);color:var(--rose)}.od{font:600 14px var(--mono)}.od s{color:var(--faint);text-decoration:none}
+.meta{grid-column:1/-1;font-size:12.5px;color:var(--dim);line-height:1.5}.meta b{color:var(--gold);font-weight:600}
+.bx{background:var(--sf2);border-top:1px solid var(--border);padding:8px 14px 12px}
+table{width:100%;border-collapse:collapse;font:500 12.5px var(--mono)}th{color:var(--faint);font-weight:600;text-align:right;padding:6px 0}td{text-align:right;padding:6px 0;border-top:1px solid #161c33}th:first-child,td:first-child{text-align:left}
+.dn{color:var(--rose)}.up{color:var(--accent)}
+.mrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;padding:13px 14px;border-top:1px solid #161c33}.mrow:first-of-type{border-top:0}.mrow:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}.mrow b{font-size:15px}.mrow small{display:block;color:var(--dim);margin-top:3px;font-size:12.5px}.mrow span:last-child{font:600 12.5px var(--mono);color:var(--dim);white-space:nowrap}
+h2{font:700 14px var(--mono);color:var(--dim);margin:18px 0 8px}h3{font-size:19px;margin:14px 0 4px}
+details{border-top:1px solid #161c33}details:first-child{border-top:0}summary{cursor:pointer;padding:13px 14px;font-weight:600;font-size:14.5px}summary small{color:var(--faint);font-weight:500}
+.so{padding:9px 14px;border-top:1px solid #161c33;background:var(--sf2)}.so>b{font-size:14px}.bks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font:500 12.5px var(--mono);color:var(--dim)}.bks i{font-style:normal;color:var(--text)}
+.empty{color:var(--dim);text-align:center;padding:34px 16px;line-height:1.6}.more{width:100%;margin-top:4px}
+footer{color:var(--faint);font-size:12.5px;line-height:1.6;margin-top:26px}
+@media(max-width:640px){.flt{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>FOOTBALL <span>DROP ODDS</span></h1></header>
+<p id="st" role="status">Φόρτωση…</p>
+<div class="seg" id="tabs"><button data-t="d" aria-pressed="true">ΠΤΩΣΕΙΣ</button><button data-t="m" aria-pressed="false">ΑΓΩΝΕΣ</button></div>
+<main id="v"></main>
+<footer>Άνοιγμα είναι η πρώτη τιμή που κατέγραψε η σελίδα, όχι απαραίτητα η πρώτη που έβγαλε η εταιρεία. Μια πτώση που φαίνεται σε πολλές εταιρείες είναι πιο αξιόπιστη από πτώση σε μία μόνο. 18+, παίξε υπεύθυνα.</footer>
+</div>
+<script>
+const BASE = window.DROPS_BASE || (/github\.io$/.test(location.hostname) ? 'https://raw.githubusercontent.com/Stats-ChR-Bundesliga/Champions-League-Europa-League-Stats/drops-data/' : 'data/');
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n2 = v => v.toFixed(2).replace('.', ','), pc = v => (v * 100).toFixed(1).replace('.', ',') + '%';
+const tm = m => new Date(m * 60000).toLocaleString('el-GR', {weekday:'short', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+const dk = m => new Date(m * 60000).toLocaleDateString('el-GR', {weekday:'long', day:'numeric', month:'long'});
+const CATS = {main:'1X2 & Handicap', goals:'Goals', corners:'Corners', cards:'Cards', stats:'Shots, Tackles κ.ά.', players:'Παίκτες', other:'Άλλα'};
+const cat = n => /player|scorer|assist|booked/i.test(n) ? 'players' : /corner/i.test(n) ? 'corners' : /card/i.test(n) ? 'cards' : /shot|tackle|offside|foul/i.test(n) ? 'stats' : /goal|score|clean sheet|odd\/even|over\/under/i.test(n) ? 'goals' : /result|chance|handicap|draw no bet|winner|win|half time/i.test(n) ? 'main' : 'other';
+const S = {t:'d', w:1, lg:'', ct:'', bk:'', day:'', min:10, max:10, nb:1, sort:'d', n:40, open:null, mid:null};
+try { const p = JSON.parse(localStorage.getItem('dropodds') || '{}'); for (const k of ['w','ct','bk','min','max','nb','sort']) if (typeof p[k] === typeof S[k]) S[k] = p[k]; } catch {}
+const save = () => { try { localStorage.setItem('dropodds', JSON.stringify(S)); } catch {} };
+let I, M, F = {};
+const market = k => I.markets[k] || 'Market ' + k, book = k => I.books[k] || 'Εταιρεία ' + k;
+const team = (s, m) => s.replace(/\bHome\b/g, () => m.h).replace(/\bAway\b/g, () => m.a);
+const get = async f => { const r = await fetch(BASE + f + '?v=' + Math.floor(Date.now() / 60000)); if (!r.ok) throw new Error(r.status); return r.json(); };
+
+function rows() {
+  const now = Date.now() / 60000, out = [];
+  for (const [id, mk, sel, bs] of M) {
+    const m = I.matches[id]; if (!m || m.t <= now || S.lg && m.l != S.lg || S.day && dk(m.t) !== S.day || S.ct && cat(market(mk)) !== S.ct) continue;
+    const b = bs.map(x => ({bk:x[0], from:x[S.w], now:x[5], tl:x[6], d:1 - x[5] / x[S.w], p:1 / x[5] - 1 / x[S.w]}));
+    const fell = b.filter(x => x.d >= .02).length;
+    const c = b.filter(x => (!S.bk || x.bk == S.bk) && x.from <= S.max).sort((x, y) => y.d - x.d)[0];
+    if (!c || c.d * 100 < S.min || fell < S.nb) continue;
+    const best = b.reduce((x, y) => y.now > x.now ? y : x);
+    out.push({key:id + '|' + mk + '|' + sel, m, mk, sel, b, c, fell, best, avg:b.reduce((s, x) => s + x.d, 0) / b.length});
+  }
+  const f = {d:r => -r.c.d, p:r => -r.c.p, a:r => -r.avg, t:r => r.m.t, r:r => -r.c.tl}[S.sort];
+  return out.sort((x, y) => f(x) - f(y) || y.c.d - x.c.d);
+}
+const opt = (v, t, c) => `<option value="${esc(v)}"${String(v) === String(c) ? ' selected' : ''}>${esc(t)}</option>`;
+const sel = (k, l, o) => `<label>${l}<select data-k="${k}">${o.map(([v, t]) => opt(v, t, S[k])).join('')}</select></label>`;
+function drops() {
+  const now = Date.now() / 60000, up = Object.values(I.matches).filter(m => m.t > now).sort((a, b) => a.t - b.t), R = rows();
+  const byName = o => Object.entries(o).sort((a, b) => a[1].localeCompare(b[1]));
+  const young = now - I.since < 360;
+  $('#v').innerHTML = `<div class="seg" id="win">${['ΑΝΟΙΓΜΑ','24 ΩΡΕΣ','6 ΩΡΕΣ','1 ΩΡΑ'].map((t, i) => `<button data-w="${i + 1}" aria-pressed="${S.w === i + 1}">${t}</button>`).join('')}</div>
+  <div class="flt">${sel('lg','Πρωτάθλημα',[['','Όλα'],...byName(I.leagues)])}${sel('day','Μέρα',[['','Όλες'],...[...new Set(up.map(m => dk(m.t)))].map(d => [d, d])])}${sel('ct','Αγορά',[['','Όλες'],...Object.entries(CATS)])}${sel('bk','Εταιρεία',[['','Όλες'],...byName(I.books)])}
+  ${sel('min','Πτώση από',[5,10,15,20,30,40].map(v => [v, v + '%']))}${sel('max','Αρχική έως',[[2,'2,00'],[3,'3,00'],[5,'5,00'],[10,'10,00'],[30,'30,00'],[9999,'Όλες']])}${sel('nb','Έπεσε σε',[[1,'1+ εταιρεία'],[2,'2+ εταιρείες'],[3,'3+ εταιρείες'],[5,'5+ εταιρείες']])}${sel('sort','Ταξινόμηση',[['d','Μεγαλύτερη πτώση'],['p','Αλλαγή πιθανότητας'],['a','Μέση πτώση'],['r','Πιο πρόσφατη'],['t','Ώρα αγώνα']])}</div>
+  ${R.length ? `<p class="cnt">${R.length} ${R.length === 1 ? 'επιλογή' : 'επιλογές'}</p>` + R.slice(0, S.n).map(card).join('') + (R.length > S.n ? '<button class="more" id="more">ΠΕΡΙΣΣΟΤΕΡΑ</button>' : '') : `<p class="empty">${young ? 'Η καταγραφή μόλις ξεκίνησε. Οι πτώσεις εμφανίζονται όσο μαζεύονται ενημερώσεις.' : 'Καμία πτώση με αυτά τα φίλτρα. Δοκίμασε μικρότερη πτώση ή μεγαλύτερο διάστημα.'}</p>`}`;
+}
+function card(r) {
+  const o = S.open === r.key, late = r.best.now / r.c.now - 1 >= .05;
+  return `<article class="card"><button class="hd" data-o="${esc(r.key)}" aria-expanded="${o}"><span><span class="mt">${esc(r.m.h)} – ${esc(r.m.a)}</span><br><span class="sel">${esc(team(r.sel, r.m))}</span><br><span class="mk">${esc(market(r.mk))}</span></span>
+  <span class="r"><span class="dp">−${pc(r.c.d)}</span><br><span class="od"><s>${n2(r.c.from)} →</s> ${n2(r.c.now)}</span><br><span class="mk">${esc(book(r.c.bk))}</span></span>
+  <span class="meta">${esc(I.leagues[r.m.l] || '')} · ${tm(r.m.t)}<br>Πιθανότητα ${pc(1 / r.c.from)} → ${pc(1 / r.c.now)} · έπεσε σε ${r.fell} από ${r.b.length}${late ? `<br><b>Ακόμα ${n2(r.best.now)} στην ${esc(book(r.best.bk))}</b>` : ''}</span></button>
+  ${o ? `<div class="bx"><table><thead><tr><th>Εταιρεία</th><th>Πριν</th><th>Τώρα</th><th>Αλλαγή</th></tr></thead><tbody>${r.b.slice().sort((a, b) => b.d - a.d).map(x => `<tr><td>${esc(book(x.bk))}</td><td>${n2(x.from)}</td><td>${n2(x.now)}</td><td>${chg(x.d)}</td></tr>`).join('')}</tbody></table><p class="mk">Τελευταία αλλαγή (${esc(book(r.c.bk))}): ${tm(r.c.tl)}</p></div>` : ''}</article>`;
+}
+const chg = d => Math.abs(d) < .0005 ? '0%' : `<span class="${d > 0 ? 'dn' : 'up'}">${d > 0 ? '−' : '+'}${pc(Math.abs(d))}</span>`;
+function matches() {
+  const now = Date.now() / 60000, L = Object.entries(I.matches).filter(([, m]) => m.t > now).sort((a, b) => a[1].t - b[1].t), G = {};
+  for (const x of L) (G[dk(x[1].t)] ||= []).push(x);
+  $('#v').innerHTML = L.length ? Object.entries(G).map(([d, a]) => `<h2>${esc(d)}</h2><div class="card">${a.map(([id, m]) => `<button class="mrow" data-m="${id}"><span><b>${esc(m.h)} – ${esc(m.a)}</b><small>${esc(I.leagues[m.l] || '')} · ${new Date(m.t * 60000).toLocaleTimeString('el-GR', {hour:'2-digit', minute:'2-digit'})}</small></span><span>${(m.n || 0).toLocaleString('el-GR')} odds</span></button>`).join('')}</div>`).join('') : '<p class="empty">Δεν υπάρχουν αγώνες με αποδόσεις τις επόμενες μέρες.</p>';
+}
+async function match() {
+  const id = S.mid, m = I.matches[id];
+  $('#v').innerHTML = '<p class="empty">Φόρτωση αποδόσεων…</p>';
+  try { F[id] ||= await get(`m/${id}.json`); } catch { if (S.mid === id) $('#v').innerHTML = '<button id="bk">← ΑΓΩΝΕΣ</button><p class="empty">Δεν φορτώθηκαν οι αποδόσεις. Δοκίμασε ξανά σε λίγο.</p>'; return; }
+  if (S.mid !== id || S.t !== 'm') return;
+  const ks = Object.keys(F[id].o).filter(k => Object.values(F[id].o[k]).some(b => Object.values(b).some(s => s[0]))).sort((a, b) => a - b);
+  $('#v').innerHTML = `<button id="bk">← ΑΓΩΝΕΣ</button><h3>${esc(m.h)} – ${esc(m.a)}</h3><p class="cnt">${esc(I.leagues[m.l] || '')} · ${tm(m.t)}</p>` + Object.entries(CATS).map(([c, t]) => { const x = ks.filter(k => cat(market(k)) === c); return x.length ? `<h2>${t}</h2><div class="card">${x.map(k => `<details data-mk="${k}"><summary>${esc(market(k))} <small>${Object.keys(F[id].o[k]).length}</small></summary><div></div></details>`).join('')}</div>` : ''; }).join('');
+}
+$('#v').addEventListener('toggle', e => {
+  const d = e.target, k = d.dataset?.mk; if (!k || !d.open || d.lastElementChild.innerHTML) return;
+  const m = I.matches[S.mid];
+  d.lastElementChild.innerHTML = Object.entries(F[S.mid].o[k]).map(([s, bs]) => [s, Object.entries(bs).filter(([, a]) => a[0])]).filter(x => x[1].length).sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric:true}))
+    .map(([s, bs]) => `<div class="so"><b>${esc(team(s, m))}</b><div class="bks">${bs.sort((a, b) => b[1].at(-1) - a[1].at(-1)).map(([b, a]) => { const c = 1 - a.at(-1) / a[2]; return `<span>${esc(book(b))} ${a[2] !== a.at(-1) ? n2(a[2]) + ' → ' : ''}<i>${n2(a.at(-1))}</i>${c ? ' ' + chg(c) : ''}</span>`; }).join('')}</div></div>`).join('');
+}, true);
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.t));
+  S.t === 'd' ? drops() : S.mid ? match() : matches();
+}
+$('#tabs').onclick = e => { const t = e.target.dataset.t; if (t && I) { S.t = t; S.mid = null; render(); } };
+$('#v').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.w) { S.w = +b.dataset.w; S.n = 40; save(); render(); }
+  else if (b.dataset.o) { S.open = S.open === b.dataset.o ? null : b.dataset.o; const k = b.dataset.o; render(); [...document.querySelectorAll('[data-o]')].find(x => x.dataset.o === k)?.focus({preventScroll:true}); }
+  else if (b.dataset.m) { S.mid = b.dataset.m; render(); scrollTo(0, 0); }
+  else if (b.id === 'bk') { S.mid = null; render(); }
+  else if (b.id === 'more') { S.n += 40; render(); }
+});
+$('#v').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = typeof S[k] === 'number' ? +e.target.value : e.target.value; S.n = 40; save(); render(); });
+async function load(first) {
+  try {
+    const [i, m] = await Promise.all([get('index.json'), get('moves.json')]), fresh = !I || i.u !== I.u;
+    I = i; M = m; if (fresh) F = {};
+    if (S.bk && !I.books[S.bk]) S.bk = '';
+    const ago = Math.max(0, Math.round(Date.now() / 60000 - I.u)), n = Object.values(I.matches).filter(m => m.t > Date.now() / 60000).length;
+    $('#st').textContent = `Ενημέρωση πριν ${ago < 60 ? ago + ' λεπτά' : Math.floor(ago / 60) + ' ώρες'} · ${n} αγώνες · ${I.total.toLocaleString('el-GR')} αποδόσεις · καταγραφή από ${tm(I.since)}`;
+    if (first || fresh && S.t === 'd') render();
+  } catch (e) { console.error(e); if (!I) { $('#st').textContent = 'Δεν υπάρχουν ακόμα δεδομένα.'; $('#v').innerHTML = '<p class="empty">Η πρώτη λήψη αποδόσεων δεν έχει ολοκληρωθεί. Δοκίμασε ξανά σε λίγα λεπτά.</p>'; } }
+}
+load(true); setInterval(() => load(false), 300000);
+</script>
+</body>
+</html>
