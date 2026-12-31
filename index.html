@@ -1529,11 +1529,11 @@ function refLine(m) {
   // δικά μας ματς: κάρτες παικτών από τα στατιστικά αγώνα (το Sportmonks μετράει και κάρτες προπονητών/πάγκου)
   const own = POOL.filter(x => x.done && x.ref?.id === m.ref.id && x.date < m.date - 3 * 3600e3 && tot(x, 'cards') != null);
   const oav = k => { const v = own.map(x => tot(x, k)).filter(z => z != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  if (own.length) part.push(`${esc(dom?.name || A?.league || 'Πρωτάθλημα')}: <b>${own.length}</b> αγ. · ${fmt(oav('cards'), 2)} cards/αγ${fl(oav('fouls'))}${dom && Math.abs(dom.cards - oav('cards')) > 0.75 ? ` <small class="mut">(Sportmonks: ${fmt(dom.cards, 2)} σε ${dom.n} αγ., μετράει και κάρτες πάγκου)</small>` : ''}`);
+  if (own.length) part.push(`${esc(dom?.name || A?.league || 'Πρωτάθλημα')}: <b>${own.length}</b> αγ. · ${fmt(oav('cards'), 2)} cards/αγ${fl(oav('fouls'))}`);
   else if (dom) part.push(`${esc(dom.name)}: <b>${dom.n}</b> αγ. · ${fmt(dom.cards, 2)} cards/αγ${fl(dom.fouls ?? A?.fouls)}`);
   else if (A) part.push(`${esc(A.league)}: <b>${A.n}</b> αγ. · ${fmt(A.cards, 2)} cards/αγ${fl(A.fouls)}`);
   else part.push('Εγχώριο: <b>–</b>');
-  const src = own.length ? 'κάρτες παικτών από τα ματς της βάσης μας' : dom ? 'εγχώρια από Sportmonks' : A ? `εγχώρια από API-Football ως «${esc(A.name)}, ${esc(A.country)}»` : 'δεν βρέθηκαν εγχώρια ματς';
+  const src = own.length ? 'εγχώρια' : dom ? 'εγχώρια από Sportmonks' : A ? `εγχώρια από API-Football ως «${esc(A.name)}, ${esc(A.country)}»` : 'δεν βρέθηκαν εγχώρια ματς';
   return `<div class="rline">Διαιτητής: <span class="rn">${esc(m.ref.name)}</span>${C?.country ? ` <small>(${esc(C.country)})</small>` : ''}<br>${part.join(' · ')}<br><small>${RX?.seasons ? new Set(RX.seasons.filter(x => x.includes('/'))).size || 3 : 3} σεζόν · ${src}</small></div>`;
 }
 // ΝΤΕΡΜΠΙ: [ομάδα, ομάδα, όνομα, 'd' = τοπικό ντέρμπι | 'r' = μεγάλη αντιπαλότητα] — ονόματα όπως στο Sportmonks
