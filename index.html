@@ -874,6 +874,7 @@ function uclModel(m, k) {
 const VARF_DOM = {shots: 1.75, sot: 1.15, saves: 1.2, corners: 1.5, goalKicks: 1.4, throwIns: 1.45, freeKicks: 1.15, fouls: 1.15, cards: 1, tackles: 1.45, offsides: 1.2};
 const varf = k => (DOMESTIC.has(comp) ? VARF_DOM : VARF)[k];
 // σύνολο αγώνα στα πρωταθλήματα (μετρημένο 2024-26, 5 λίγκες): η διασπορά του αθροίσματος διαφέρει από της ομάδας
+const VARF_T = {shots: 1.55, corners: 1.2};   // σύνολα αγώνα στην Ευρώπη (backtest ομαδοποίησης, χωρίς προκριματικά)
 const VARF_DOM_T = {shots: 1.3, sot: 1.05, saves: 1.0, corners: 1.15, goalKicks: 1.05, throwIns: 1.6, freeKicks: 1.8, fouls: 1.15, cards: 1.15, tackles: 1.6, offsides: 1.2};
 // ΕΥΣΤΟΧΕΣ ΠΑΣΕΣ: διακύμανση ≈ VF × μ, μετρημένη στα ματς 2025-27 (ανά ομάδα / σύνολο αγώνα).
 // Οι δύο ομάδες κινούνται αντίθετα (κατοχή), γι' αυτό το σύνολο έχει μικρότερη διασπορά από το άθροισμα.
@@ -1191,7 +1192,7 @@ function lineP(e, k, side, est, line) {
   // τραβάμε το σύνολο προς τον μ.ο. της διοργάνωσης: μ' = L·(μ/L)^0,4 · τα γκολ ομάδας βγήκαν σωστά και μένουν ως έχουν
   if (k === 'goals' && side === 't' && e.sm?.L) { const Lt = e.sm.L.h + e.sm.L.a; if (Lt > 0) est = Lt * Math.pow(est / Lt, GOAL_T_A); }
   // negative binomial για όλα: διακύμανση = vf × μ (ομάδα: varf, σύνολο αγώνα: VARF_DOM_T στα πρωταθλήματα)
-  const vf = side === 't' && DOMESTIC.has(comp) ? VARF_DOM_T[k] : varf(k);
+  const vf = side === 't' ? (DOMESTIC.has(comp) ? VARF_DOM_T[k] : (VARF_T[k] ?? varf(k))) : varf(k);
   return vf && vf > 1.02 ? negbin(est, line, vf) : poisson(est, line);
 }
 // Για τα κουτάκια: γραμμή εταιρείας και το καλύτερο value (Over ή Under) σε κείμενο
