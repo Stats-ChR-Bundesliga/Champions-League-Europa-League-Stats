@@ -1,10 +1,10 @@
-name: Δοκιμή στατιστικών ανά λεπτό
+name: Backtest χρονολογίου
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'scripts/probes/minutes.mjs'
+      - 'scripts/probes/trends.mjs'
 
 permissions:
   contents: write
@@ -12,7 +12,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,11 +20,11 @@ jobs:
           node-version: 22
       - env:
           SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
-        run: node scripts/probes/minutes.mjs
+        run: node scripts/probes/trends.mjs
       - run: |
           git config user.name "ucl-stats-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/probe-minutes.json
-          git diff --cached --quiet || git commit -m "Δοκιμή στατιστικών ανά λεπτό"
+          git add data/probe-trends.json
+          git diff --cached --quiet || git commit -m "Backtest χρονολογίου"
           git pull --rebase
           git push
